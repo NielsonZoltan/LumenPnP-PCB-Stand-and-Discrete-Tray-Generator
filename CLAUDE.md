@@ -13,12 +13,12 @@
 
 ## How to build, run and check
 - Run: open `pnp_stand.html` in a browser (`#demo` for a sample board). No build step.
-- Check after every change: `node test_core.js [board.kicad_pcb] [out_dir] [corner board] [bom.csv]` <!-- TODO owner: which reference boards to pass -->
+- Check after every change: `node test_core.js` (no arguments: grid, stands, trays, closed meshes, README *Settings reference* vs code defaults). Pass `[board.kicad_pcb] [out_dir] [corner board] [bom.csv]` to also cover board import, the OpenPnP project and BOM import. <!-- TODO owner: which reference boards to pass -->
 - Tool versions: Node 18+ (CLI and tests), Python 3 (OpenPnP merge script), OpenPnP 2.4.
 
 ## Rules
 - Commit before every editing batch.
 - Keep the core files DOM-free so Node can test them.
 - A changed default must change the README *Settings reference* too (`test_core.js` checks they match).
-- The OpenPnP merge script runs on the PnP host with OpenPnP closed; never run it against a live config without a backup and the owner's go.
+- The OpenPnP merge script is the exported `merge_into_openpnp.py` (`--undo` steps back one run per call). It runs on the PnP host with OpenPnP closed; never run it against a live config without a backup and the owner's go.
 - Keep README *Not verified yet* current: say what was tested on the machine and what wasn't.
