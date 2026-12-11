@@ -3,7 +3,7 @@
 ## What this is
 - Public (MIT) single-page offline browser tool for Opulo LumenPnP plates: PCB stands, cut-tape trays, OpenPnP starter project, placement map, from a `.kicad_pcb` and BOM. Details: README.md.
 - Owner who approves changes: <!-- TODO -->
-- CUI: <!-- TODO owner: none, or what must not leave the repo --> Public repo: no customer boards or BOMs in commits or test data.
+- CUI: none. Public repo: no customer boards or BOMs in commits or test data.
 
 ## Where things are
 - `pnp_stand.html`: the GUI. `*_core.js`: logic with no DOM (Node-testable). `pnp_sheet.js`: print sheet. `fit_fiducials.js`: Node CLI.
