@@ -67,7 +67,7 @@ contents. *Parts (BOM)* is the line table; click a line to jump to its tray / fe
    after the last drag. Optionally, jog the nozzle to one grid hole,
    enter its machine X/Y, and the tool gives the OpenPnP board location.
 
-6. **Cut-tape trays**: open the KiCad BOM CSV (`fab/<board>_bom.csv`, Qty per board), or a **DigiKey order CSV**
+6. **Cut-tape trays**: open the KiCad BOM CSV (`fab/<board>_bom.csv`, Qty per board; the schematic BOM or the PCB editor's File > Fabrication Outputs > BOM, `,` or `;` separated), or a **DigiKey order CSV**
    (with the .kicad_pcb open: lines come from the board's footprints, quantities from the order matched by MPN, else
    value + package; substitutions and anything not matched are listed; boards per run is set to 1 and spares to 0). Lines are grouped into one per reel by
    normalised value + footprint (100nF = 0.1uF, 4k7 = 4.7k; voltage / dielectric words ignored). Untick the lines that go on feeders or are placed by
