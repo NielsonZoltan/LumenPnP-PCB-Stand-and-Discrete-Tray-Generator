@@ -51,17 +51,30 @@
   };
 
   // ------------------------------------------------------------------ BOM
-  /** Minimal RFC 4180 CSV parser -> array of rows (arrays of strings) */
-  function parseCsv(text) {
+  /** Field separator of a CSV: the one of , ; tab used most (outside quotes) on the header line. KiCad's PCB editor
+   *  BOM export (File > Fabrication Outputs > BOM) uses ';', its schematic BOM and most tools ','. */
+  function sniffDelim(text) {
+    const n = { ',': 0, ';': 0, '\t': 0 };
+    let q = false;
+    for (const ch of text) {
+      if (ch === '"') q = !q;
+      else if (!q && (ch === '\n' || ch === '\r')) break;
+      else if (!q && ch in n) n[ch]++;
+    }
+    return Object.keys(n).reduce((a, b) => (n[b] > n[a] ? b : a), ',');
+  }
+  /** Minimal RFC 4180 CSV parser -> array of rows (arrays of strings); separator , ; or tab, detected from the header */
+  function parseCsv(text, delim) {
     const rows = [];
     let row = [], f = '', q = false;
     text = String(text).replace(/^﻿/, '');
+    const sep = delim || sniffDelim(text);
     for (let i = 0; i < text.length; i++) {
       const ch = text[i];
       if (q) {
         if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch;
       } else if (ch === '"') q = true;
-      else if (ch === ',') { row.push(f); f = ''; }
+      else if (ch === sep) { row.push(f); f = ''; }
       else if (ch === '\n' || ch === '\r') {
         if (ch === '\r' && text[i + 1] === '\n') i++;
         row.push(f); f = '';
@@ -89,6 +102,8 @@
 
   /**
    * KiCad BOM CSV (Designator/Refs/Reference, Value, Footprint, Qty, Manufacturer, MPN, DNP) -> reel lines.
+   * Also KiCad's PCB-editor BOM ("Id";"Designator";"Footprint";"Quantity";"Designation";"Supplier and ref", ';'-separated)
+   * and the legacy schematic BOM ("Ref","Qnty","Value","Cmp name","Footprint",...).
    * Lines are numbered 1..n in BOM order; that number is engraved on the section.
    */
   function parseBom(text) {
@@ -96,10 +111,12 @@
     if (!rows.length) throw new Error('empty CSV');
     const hdr = rows[0].map((h) => h.trim().toLowerCase());
     const col = (...names) => hdr.findIndex((h) => names.includes(h));
-    const iRef = col('designator', 'refs', 'reference', 'references', 'ref'), iVal = col('value', 'val');
-    const iFp = col('footprint', 'package'), iQty = col('qty', 'quantity'), iMpn = col('mpn', 'manufacturer part number');
+    const iRef = col('designator', 'designators', 'refs', 'reference', 'references', 'ref', 'ref des', 'refdes');
+    const iVal = col('value', 'val', 'designation', 'comment');
+    const iFp = col('footprint', 'package'), iQty = col('qty', 'quantity', 'qnty', 'quantity per pcb');
+    const iMpn = col('mpn', 'manufacturer part number', 'mfr part number', 'mfr. part #', 'part number');
     const iMfr = col('manufacturer', 'mfr'), iDnp = col('dnp', 'do not populate');
-    if (iRef < 0 || iVal < 0 || iFp < 0) throw new Error('need Designator/Refs, Value and Footprint columns (found: ' + rows[0].join(', ') + ')');
+    if (iRef < 0 || iVal < 0 || iFp < 0) throw new Error('need Designator/Refs, Value/Designation and Footprint columns (found: ' + rows[0].join(', ') + ')');
     const groups = new Map(), skipped = [];
     for (const r of rows.slice(1)) {
       const refs = splitRefs(r[iRef]);
@@ -689,7 +706,7 @@
     return hdr.join(',') + '\n' + rows.join('\n') + '\n';
   }
 
-  const api = { VERSION, DEFAULT_TRAY, parseCsv, parseBom, linesFromParts, isDigiKeyOrder, applyOrder, valueKey, tapeFor, pocketFromEdge, sectionOf, capOf, pack, plan, rowXs, rowHoles, capBolts, tryTray, placeTrays, sectionCoords, traySolid, sectionsCsv,
+  const api = { VERSION, DEFAULT_TRAY, sniffDelim, parseCsv, parseBom, linesFromParts, isDigiKeyOrder, applyOrder, valueKey, tapeFor, pocketFromEdge, sectionOf, capOf, pack, plan, rowXs, rowHoles, capBolts, tryTray, placeTrays, sectionCoords, traySolid, sectionsCsv,
     blockedWhy, opuloTypes, opuloHave, opuloPack, opuloDims, tryOpulo, placeOpulo, opuloCoords, opuloCsv };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PnpTray = api;

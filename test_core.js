@@ -150,6 +150,14 @@ if (!bomFile) {
   assert(bom.lines.find((l) => /QFP/.test(l.footprint)).use === false, 'QFP left out of the trays by default (JEDEC tray)');
 }
 {
+  // KiCad PCB editor BOM (File > Fabrication Outputs > BOM): ';'-separated, value in "Designation"
+  const pcbBom = T.parseBom(['"Id";"Designator";"Footprint";"Quantity";"Designation";"Supplier and ref";',
+    '1;"C102, C210";"C_0402_1005Metric";2;"10nF";;;', '2;"R101";"R_0402_1005Metric";1;"5.1k";;;'].join('\r\n'));
+  assert(pcbBom.lines.length === 2 && pcbBom.lines[0].refs.join() === 'C102,C210' && pcbBom.lines[0].value === '10nF' && pcbBom.lines[0].qty === 2,
+    'KiCad PCB-editor BOM (semicolons, Designation) parsed');
+  assert(T.parseCsv('a,"x;y",b\n1,2,3')[0].length === 3, 'comma CSV with a ; inside quotes stays comma-separated');
+}
+{
   const tsp = S.effectiveStand({});
   const res = S.autoPlace(m, ko, pcb, tsp, { prefer: 'camera', rotations: [0], step: 1 }).best.result;
   const obst = { rects: [{ ...res.rect, label: 'board' }], polys: res.stands.map((st) => ({ pts: S.standOutline(st), label: 'stand ' + st.num })) };
