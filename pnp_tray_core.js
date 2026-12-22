@@ -16,7 +16,7 @@
   const S = typeof module !== 'undefined' && module.exports ? require('./pnp_stand_core.js') : root.PnpStand;
   const { distPointRect, rectsOverlap, distSegRect } = S._;
 
-  const VERSION = 5;
+  const VERSION = 6;
 
   // ------------------------------------------------------------------ tray parameters
   const DEFAULT_TRAY = {
@@ -199,7 +199,7 @@
   function tapeFor(fp) {
     const f = String(fp);
     const T = (tapeW, pitch, carrier, note, use = true) => ({ tapeW, pitch, carrier, note: note || '', use });
-    if (/QFP|BGA|LGA|PLCC/i.test(f)) return T(24, 16, 'embossed', 'usually a JEDEC tray, not tape', false);
+    if (/QFP|BGA|LGA|PLCC/i.test(f)) return T(24, 16, 'embossed', /BGA|LGA/i.test(f) ? 'usually a JEDEC tray, not tape: use an IC tray' : 'usually a JEDEC tray, not tape', false);
     if (/^(R|C|L)_0201_/.test(f)) return T(8, 2, 'paper');
     if (/^(R|C|L|LED|D|Fuse)_0402_/.test(f)) return T(8, 2, 'paper');
     if (/^(R|C|L|Fuse)_0603_/.test(f)) return T(8, 4, 'paper');
@@ -225,7 +225,27 @@
       if (big <= 7.5) return T(16, 12, 'embossed', 'from body size');
       return T(24, 16, 'embossed', 'from body size');
     }
-    return T(8, 4, 'embossed', 'unknown package: guessed 8 mm / 4 mm');
+    return T(8, 4, 'embossed', UNKNOWN_TAPE);
+  }
+  const UNKNOWN_TAPE = 'unknown package: guessed 8 mm / 4 mm';
+  /**
+   * Lines whose footprint name says nothing (still on the 8 mm guess) get a tape from the body size drawn in the board
+   * file. bodies: { footprint name: {w, h} }. Too big for 32 mm tape = hand placed. Changes the lines, returns how many.
+   */
+  function tapeFromBodies(lines, bodies) {
+    let n = 0;
+    for (const l of lines) {
+      const b = bodies && bodies[l.footprint];
+      if (!b || l.tapeNote !== UNKNOWN_TAPE || l.tapeW !== 8 || l.pitch !== 4) continue;
+      const big = Math.max(b.w, b.h), small = Math.min(b.w, b.h);
+      const tapeW = big <= 3.3 ? 8 : big <= 5.5 ? 12 : big <= 7.5 ? 16 : big <= 16 ? 24 : 32;
+      const need = tapeW === 8 ? 4 : tapeW === 12 ? 8 : tapeW === 16 ? 12 : Math.max(16, small + 2);
+      l.tapeW = tapeW; l.pitch = [4, 8, 12, 16, 20, 24].find((p) => p >= need) || 24;
+      l.tapeNote = `guess from the ${b.w} × ${b.h} mm body: check the tape`;
+      if (big > 24 || small > 22) { l.use = false; l.tapeNote = `${b.w} × ${b.h} mm body: too big for these feeders, hand place or use an adjustable strip feeder`; }
+      n++;
+    }
+    return n;
   }
   /** EIA-481: pocket centre line from the tape's sprocket edge (sprocket row at 1.75 + F) */
   const pocketFromEdge = (W) => 1.75 + ({ 8: 3.5, 12: 5.5, 16: 7.5, 24: 11.5, 32: 14.2, 44: 20.2 }[W] || (W / 2 - 0.25));
@@ -706,7 +726,7 @@
     return hdr.join(',') + '\n' + rows.join('\n') + '\n';
   }
 
-  const api = { VERSION, DEFAULT_TRAY, sniffDelim, parseCsv, parseBom, linesFromParts, isDigiKeyOrder, applyOrder, valueKey, tapeFor, pocketFromEdge, sectionOf, capOf, pack, plan, rowXs, rowHoles, capBolts, tryTray, placeTrays, sectionCoords, traySolid, sectionsCsv,
+  const api = { VERSION, DEFAULT_TRAY, sniffDelim, parseCsv, parseBom, linesFromParts, isDigiKeyOrder, applyOrder, valueKey, tapeFor, tapeFromBodies, pocketFromEdge, sectionOf, capOf, pack, plan, rowXs, rowHoles, capBolts, tryTray, placeTrays, sectionCoords, traySolid, sectionsCsv,
     blockedWhy, opuloTypes, opuloHave, opuloPack, opuloDims, tryOpulo, placeOpulo, opuloCoords, opuloCsv };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.PnpTray = api;

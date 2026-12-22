@@ -15,7 +15,7 @@
 // Also loads in the page (pnp_stand.html, window.PnpFit), which runs the same fit on the OpenPnP export.
 (function (root) {
 'use strict';
-const VERSION = 2;
+const VERSION = 3;
 
 /** least-squares rotation + shift taking points P onto Q (2D, no scale) */
 function fitRigid(P, Q) {
@@ -48,7 +48,10 @@ function fitProject(files, taught, opts = {}) {
   const bl = job.match(/board-file="([^"]+)"[\s\S]*?<location [^>]*x="([-\d.]+)" y="([-\d.]+)" z="([-\d.]+)" rotation="([-\d.]+)"/);
   if (!bl) throw new Error('no board location in ' + jobName);
   const [boardName, B] = [bl[1], { x: +bl[2], y: +bl[3], z: +bl[4], rot: +bl[5] }];
-  if (Math.abs(B.rot) > 1e-6) throw new Error('board location rotation must be 0 (set it to 0, the fit carries the rotation)');
+  // board-local <-> machine through the job's board location (the board can sit at 90 / 180 / 270 deg on the plates)
+  const br = (B.rot * Math.PI) / 180, bc = Math.cos(br), bs = Math.sin(br);
+  const toLocal = (q) => { const x = q[0] - B.x, y = q[1] - B.y; return [bc * x + bs * y, -bs * x + bc * y]; };
+  const toMach = (p) => [B.x + bc * p[0] - bs * p[1], B.y + bs * p[0] + bc * p[1]];
   if ((job.match(/<board-location /g) || []).length !== 1) throw new Error('one board location expected in ' + jobName);
   let board = files[boardName];
   if (!board) throw new Error('board file ' + boardName + ' not in the project');
@@ -57,7 +60,7 @@ function fitProject(files, taught, opts = {}) {
   for (const m of board.matchAll(PL_RE)) src[m[2]] = [+m[3], +m[5]];
   const ids = Object.keys(taught);
   ids.forEach((id) => { if (!src[id]) throw new Error('fiducial ' + id + ' not in ' + boardName); });
-  const local = (q) => (opts.machine ? [q[0] - B.x, q[1] - B.y] : q);
+  const local = (q) => (opts.machine ? toLocal(q) : q);
   const Q = ids.map((id) => local(taught[id]));
   const fit = fitRigid(ids.map((id) => src[id]), Q);
   fit.ids = ids;
@@ -73,21 +76,21 @@ function fitProject(files, taught, opts = {}) {
   job = job.replace(/(<location [^>]*z=")[-\d.]+/, (all, a) => a + z.toFixed(3));
   const out = { [boardName]: board, [jobName]: job };
   if (files['feeders.xml']) {
-    // feeder holes are in the same frame as the board location: M = B + map(P - B)
+    // feeder holes are in machine coordinates: to the board's frame, through the fit, and back
     const c = Math.cos((fit.deg * Math.PI) / 180), s = Math.sin((fit.deg * Math.PI) / 180);
     // tray feeders (Opulo printed trays): pick location through the fit, the per-part offset turned by the fit's angle
     const tray = (block) => block
       .replace(/<location units="Millimeters" x="([-\d.]+)" y="([-\d.]+)" z="([-\d.]+)" rotation="([-\d.]+)"/, (all, x, y, fz, r) => {
-        const m = fit.map([+x - B.x, +y - B.y]);
-        return `<location units="Millimeters" x="${(B.x + m[0]).toFixed(3)}" y="${(B.y + m[1]).toFixed(3)}" z="${(+fz + dz).toFixed(3)}" rotation="${normDeg(+r + fit.deg).toFixed(3)}"`;
+        const m = toMach(fit.map(toLocal([+x, +y])));
+        return `<location units="Millimeters" x="${m[0].toFixed(3)}" y="${m[1].toFixed(3)}" z="${(+fz + dz).toFixed(3)}" rotation="${normDeg(+r + fit.deg).toFixed(3)}"`;
       })
       .replace(/<offsets units="Millimeters" x="([-\d.]+)" y="([-\d.]+)"/, (all, x, y) => `<offsets units="Millimeters" x="${(c * x - s * y).toFixed(3)}" y="${(s * x + c * y).toFixed(3)}"`);
     out['feeders.xml'] = files['feeders.xml']
       .replace(/<feeder class="org\.openpnp\.machine\.reference\.feeder\.ReferenceTrayFeeder"[\s\S]*?<\/feeder>/g, tray)
-      // strip feeders: holes are in the same frame as the board location: M = B + map(P - B)
+      // strip feeders: holes are in machine coordinates, like the tray feeders
       .replace(/<(reference-hole-location|last-hole-location) units="Millimeters" x="([-\d.]+)" y="([-\d.]+)" z="([-\d.]+)"/g, (all, tag, x, y, fz) => {
-        const m = fit.map([+x - B.x, +y - B.y]);
-        return `<${tag} units="Millimeters" x="${(B.x + m[0]).toFixed(3)}" y="${(B.y + m[1]).toFixed(3)}" z="${(+fz + dz).toFixed(3)}"`;
+        const m = toMach(fit.map(toLocal([+x, +y])));
+        return `<${tag} units="Millimeters" x="${m[0].toFixed(3)}" y="${m[1].toFixed(3)}" z="${(+fz + dz).toFixed(3)}"`;
       })
       .replace(/(<feeder class="org\.openpnp\.machine\.reference\.feeder\.ReferenceStripFeeder"[^>]*>\s*<location units="Millimeters" x="[-\d.]+" y="[-\d.]+" z=")([-\d.]+)/g, (all, a, fz) => a + (+fz + dz).toFixed(3));
   }

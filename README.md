@@ -24,18 +24,23 @@ Location* on each feeder's first part). See *Not verified yet* at the end before
 requests welcome.
 
 Layout (like KiCad / PrusaSlicer): **top bar** = open board / BOM / project, save, *Auto-place board*, *Pack + place*,
-*🖨 Print map*, OpenPnP, *Export everything*, and the step chips (click one to jump). **Left** = setup: 1 Machine, 2 Board, 3 Stands
+*🖨 Print map*, OpenPnP, *Export everything*, the **Next** button (does or opens the next unfinished step) and the step
+chips (click one to jump). **Left** = setup: 1 Machine, 2 Board, 3 Stands
 (expert fields under *Advanced*), 4 Cut tape, 5 Machine position / OpenPnP. Placement (4 below) is the board's properties
 on the right; stand export (5 below) is *Stands* on the right. **Middle** = the plates. **Right** = what's on the plates (board, each
 stand, each tray / feeder, hand-placed lines) and the properties of whichever you click, there or on the plates: the
 board's position, rotation and auto-place options; a stand's holes and its STL; a feeder's bolts and channel by channel
-contents. *Parts (BOM)* is the line table; click a line to jump to its tray / feeder.
+contents. *Parts (BOM)* is the line table; click a line to jump to its tray / feeder. Under it, *Part sizes* lists the body
+size, height and nozzle tip of each footprint.
+
+**Shortest route:** open the board (it is auto-placed), open the BOM, set any part size marked red, *Export everything*, print
+and bolt down. Then, with the plates on the machine, fill in *Machine position* and export for OpenPnP. *Next* walks through this.
 
 1. **Machine**: pick the profile (v3/v3.1 has the bottom camera in a plate; on v4 the camera is beside the plates), the
    number of plates, and for each plate its letter case and which edge A is on. The rev00 plates (as measured on ours) run A–G, then G–A on the
    next plate: lower (front) plate `a–g`, upper (rear) plate `A–G`. Grid holes are named letter + row, e.g. `d24`, `D24`.
    Keep-outs are text, one per line (`camera d20 52`, `rect d16 g19`, `block c5 e5`, …). Click a grid hole to block it.
-2. **PCB**: open a `.kicad_pcb`. The Edge.Cuts outline sets the size. NPTH holes of at least the minimum diameter, and
+2. **PCB**: open a `.kicad_pcb`. A new board is auto-placed; opening the same board again after editing it keeps its place. The Edge.Cuts outline sets the size. NPTH holes of at least the minimum diameter, and
    plated holes in `MountingHole` footprints, are listed. Tick the ones the stands should use, or add holes by hand
    (u/v from the board's lower-left corner, top view).
    The import line reports what was skipped (e.g. castellations, vias). A board with no mounting holes switches to
@@ -115,9 +120,12 @@ contents. *Parts (BOM)* is the line table; click a line to jump to its tray / fe
    **Machine position** (section 7) decides how plate coordinates become machine X/Y: *taught fiducials* (type each
    fiducial's machine X/Y from the DRO, or the OpenPnP Placements-table value, plus the measured board top Z; the page
    fits a rotation + shift, shows each fiducial's residual and writes everything in machine coordinates, the same code
-   as `fit_fiducials.js`), *a reference grid hole* (its machine X/Y), or *none*. The export refuses to run until the
-   chosen one is filled in, and *none* asks first. *Export everything* puts stand STLs, tray STLs, the setup CSV, the
-   print sheet, the OpenPnP project and the project JSON in one zip. The chips under the title show which step is
+   as `fit_fiducials.js`), *reference grid holes* (the machine X/Y of one hole, or of two far apart: the second also corrects the
+   plates' rotation; the page checks their spacing and angle for a wrong hole or a typo), or *none*. The OpenPnP export refuses to
+   run until the chosen one is filled in, and *none* asks first. Reference holes carry over to the next board opened, so enter
+   them again if the plates have been moved. *Export everything* puts stand STLs, tray STLs, the setup CSV, the
+   print sheet, the OpenPnP project and the project JSON in one zip; without a machine position it leaves the OpenPnP project out
+   and says so (stands are printed before that is known). The chips under the title show which step is
    done; long help sits behind the *i* icons.
    The XML uses only attributes older OpenPnP builds also read (a 2.x build refused `mark` on a
    footprint pad and would not start until the config was restored).
@@ -242,7 +250,7 @@ left. Plate dimensions, under *Plate dimensions* (key `cfg.plate`):
 
 | Setting (page) | Key | Default | Notes |
 |---|---|---|---|
-| Machine position | `frame` | `fids` | how plate coordinates become machine X/Y: 'fids' taught fiducials, 'hole' a reference grid hole, 'none' |
+| Machine position | `frame` | `fids` | how plate coordinates become machine X/Y: 'fids' taught fiducials, 'hole' reference grid holes (one or two), 'none' |
 | Values are | `fidMode` | `machine` | taught values are machine X/Y from the DRO ('machine') or OpenPnP Placements-table values |
 | Board top Z (measured) | `boardZ` | *(empty)* | measured board top Z; sets the job Z and moves every feeder Z with it |
 | Plate top Z (machine) | `plateZ` | `0` | machine Z of the bare plate top (used when no board Z is measured) |
@@ -294,22 +302,24 @@ From an assembly run on a LumenPnP, in the operator's order. Fixes marked *sugge
 |---|---|
 | Every part lands with the same offset, whatever its rotation | Adjust the nozzle offset in OpenPnP |
 | Parts land about 2° rotated, most visible on large parts | OpenPnP machine setup → bottom camera → image transforms: adjust the rotation |
-| The export asks for the machine position | *Machine position* = reference grid hole: jog to a grid hole and enter its X/Y |
-| Some parts have the wrong size | Correct them by hand. Cause: see *Not verified yet*, body sizes |
-| Exported feeder positions are far off | Capture each feeder's first part. *Suggested:* use taught fiducials, see *Not verified yet*, reference hole |
+| The export asks for the machine position | Only the OpenPnP files need it. *Machine position* = reference grid holes: jog to a grid hole and enter its X/Y, then a second one far away |
+| Some parts have the wrong size | Sizes now come from the outlines in the board file; correct the rest under *Parts > Part sizes* |
+| Exported feeder positions are far off | Capture each feeder's first part. *Suggested:* use two reference holes or taught fiducials, see *Not verified yet* |
 | BGAs don't fit a strip feeder | Opulo's LumenPnP IC tray generator worked well |
 | A shield frame is too wide for the usual strip feeders | An adjustable strip feeder should fit; it needs bolts |
 | Bumping a strip feeder throws parts out | Open. Idea: a holder that helps peel the cover film and keeps it down when partly peeled |
 
 ## Not verified yet
 
-- Body sizes: `packageInfo()` (`pnp_openpnp_core.js`) knows the common chip sizes, SMA / SMB diodes, SOT-23 and SOT-583
-  families, and any footprint with `WxHmm` in its name. Everything else becomes 2 × 2 × 1 mm with an N14 tip,
-  marked as a guess: for example D_SOD-323, SOT-523, SOT-553, SOT-723, USB-C connectors, pin headers and inductors
-  named by part number. Check every part the export lists as guessed.
-- Reference grid hole: it corrects a shift (and flipped axes) only, not a plate that sits slightly rotated on the
-  machine. 1° of rotation moves a feeder 300 mm away from the hole by about 5 mm. Taught fiducials fit the rotation too.
-  A reported run with far-off feeder positions used the hole; whether rotation was the cause is not confirmed.
+- Part sizes: X / Y come from the footprint's Fab outline, else its courtyard less 0.25 mm a side (red, reads large), else
+  the footprint name; with none of these it is 2 × 2 × 1 mm (red). Heights are typical values (`packageInfo()`), 1 mm when
+  the package is unknown (amber): check them against the datasheet. Edited sizes are kept per footprint in this browser and the
+  project file (`op.sizes`). On the machine, the merge keeps a package that was already there before the first merge.
+- Reference grid holes: one hole corrects a shift (and flipped axes) only. 1° of plate rotation moves a feeder 300 mm away
+  from the hole by about 5 mm. Two holes, and taught fiducials, fit the rotation too; checked by calculation, not yet on the
+  machine. A reported run with far-off feeder positions used one hole; whether rotation was the cause is not confirmed.
+- Taught fiducials on a board placed at 90 / 180 / 270°: the fit used to stop with an error and now works in the tests, not
+  yet tried on the machine.
 - OpenPnP: the files load in OpenPnP 2.4 (merged into a copy of the default config). On a LumenPnP host a 64.8 mm test
   panel's job loads and its fiducials were taught (fit residual ≤ 0.07 mm); the merge with the fixed parts / packages and an
   actual pick and place haven't run yet. Bottom-side placements (none on that panel) and the board rotation with the axis

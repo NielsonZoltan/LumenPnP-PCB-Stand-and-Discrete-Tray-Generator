@@ -98,6 +98,13 @@ td input[type=number] { width: 58px; }
 .chip.ok { color: var(--ok); border-color: var(--ok); }
 .chip.warn { color: var(--warn); border-color: var(--warn); }
 .chip.bad { color: var(--bad); border-color: var(--bad); }
+.next { font-weight: 600; }
+#sizeTable input[type=number] { width: 42px; padding: 3px 4px; -moz-appearance: textfield; }
+#sizeTable input::-webkit-inner-spin-button { display: none; }
+#sizeTable select { padding: 3px 2px; } #sizeTable button { padding: 3px 6px; }
+#sizeTable td:first-child { max-width: 92px; overflow-wrap: anywhere; }
+#sizeTable tr.look td:first-child { border-left: 3px solid var(--bad); }
+#sizeTable tr.maybe td:first-child { border-left: 3px solid var(--warn); }
 .frame { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; margin: 4px 0; }
 #fidTable input[type=number] { width: 72px; }
 @media (max-width: 1200px) {
@@ -131,14 +138,15 @@ td input[type=number] { width: 58px; }
     <select id="recentSel" title="Layouts saved in this browser, one per board"></select><span class="info" tabindex="0" data-tip="<b>This browser</b> keeps every board’s layout on its own (board, stands, BOM, trays / feeders, machine position, taught fiducials), saved as you go: pick one under <i>saved boards</i>, and opening a .kicad_pcb you laid out before offers its layout back. <b>Project file</b> (.json): the same thing as a file, to move to another computer or keep next to the board in the repo (e.g. <code>openpnp/&lt;board&gt;_project.json</code>).">i</span>
   </div>
   <div class="tgroup">
-    <button class="primary" id="autoBtn" title="Place the board where its stands fit (rotations and preference: select the board)">Auto-place board</button>
+    <button id="autoBtn" title="Place the board where its stands fit (rotations and preference: select the board)">Auto-place board</button>
     <button id="trayPackBtn" title="Repack the sections and auto-place every tray / feeder (forgets ones you moved)">Pack + place feeders</button>
   </div>
   <div class="tgroup">
     <button class="printMap" title="Placement map + loading list (letter landscape): grid holes for stands and trays / feeders, which strip goes where">🖨 Print map</button>
     <button id="opBtn" title="OpenPnP starter project (.zip); needs a machine position (left, 5)">OpenPnP (.zip)</button>
-    <button id="allBtn" title="One zip: stand STLs, tray STLs (trays), setup CSV, print sheet, OpenPnP project, project JSON">Export everything</button>
+    <button id="allBtn" title="One zip: stand STLs, tray STLs (trays), setup CSV, print sheet, project JSON, and the OpenPnP project once the machine position is filled in">Export everything</button>
   </div>
+  <div class="tgroup"><button class="primary next" id="nextBtn"></button></div>
   <div class="chips" id="chips"></div>
 </header>
 
@@ -265,7 +273,7 @@ td input[type=number] { width: 58px; }
 
   <details open>
     <summary>5 · Machine position / OpenPnP<span class="info" tabindex="0" data-tip="Starter files for OpenPnP (2023 build and 2.4): board (placements + fiducials from the .kicad_pcb), job (board location), parts + packages (one per BOM line), a feeder per tray section / Opulo section, and <code>merge_into_openpnp.py</code> (backs up first; <code>--undo</code>). Pick locations are ballparks: check each on the machine.">i</span></summary>
-    <label><span>Machine position<span class="info" tabindex="0" data-tip="How plate coordinates become machine X/Y. <b>Taught fiducials</b>: jog the top camera onto each fiducial, type its machine X/Y (or the Placements-table value); a rotation + shift is fitted. <b>Reference hole</b>: jog to one grid hole, type its X/Y. Without either, the export stays in plate coordinates and every pick location is off by the same amount.">i</span></span><select id="op_frame"><option value="fids">taught fiducials</option><option value="hole">a reference grid hole</option><option value="plate">none (plate coordinates)</option></select></label>
+    <label><span>Machine position<span class="info" tabindex="0" data-tip="How plate coordinates become machine X/Y. <b>Taught fiducials</b>: jog the top camera onto each fiducial, type its machine X/Y (or the Placements-table value); a rotation + shift is fitted. <b>Reference holes</b>: jog to one grid hole, type its X/Y; a second hole far from it also corrects plates that sit slightly rotated. You only need this for the OpenPnP files, not to print stands. Without either, the export stays in plate coordinates and every pick location is off by the same amount.">i</span></span><select id="op_frame"><option value="fids">taught fiducials</option><option value="hole">reference grid holes (1 or 2)</option><option value="plate">none (plate coordinates)</option></select></label>
     <div id="frameFids" class="frame">
       <label><span>Values are<span class="info" tabindex="0" data-tip="<b>Machine X/Y</b>: the DRO with the camera centred on the fiducial. <b>Placements table</b>: what OpenPnP shows in the Job tab’s Placements table after you edited the fiducial there (relative to the board location).">i</span></span><select id="op_fidMode"><option value="machine">machine X / Y (DRO)</option><option value="table">OpenPnP Placements table</option></select></label>
       <table id="fidTable"><thead><tr><th>fiducial</th><th>X</th><th>Y</th><th>residual</th></tr></thead><tbody></tbody></table>
@@ -277,6 +285,9 @@ td input[type=number] { width: 58px; }
       <label><span>Board origin</span><select id="originSel"><option value="bboxLL">board lower-left (bbox)</option><option value="aux">drill/place origin</option><option value="page">KiCad page origin</option></select></label>
       <label><span>Reference hole</span><input type="text" class="w" id="refHole" placeholder="e.g. b2"></label>
       <label><span>Its machine X / Y</span><span><input type="number" id="refX" step="0.01"> <input type="number" id="refY" step="0.01"></span></label>
+      <label><span>2nd hole (corrects rotation)<span class="info" tabindex="0" data-tip="Optional, recommended. Pick a hole far from the first one, ideally at the other end of the plates. With one hole only a shift is corrected: 1° of plate rotation puts a feeder 300 mm away about 5 mm off.">i</span></span><input type="text" class="w" id="refHole2" placeholder="e.g. F36"></label>
+      <label><span>Its machine X / Y</span><span><input type="number" id="refX2" step="0.01"> <input type="number" id="refY2" step="0.01"></span></label>
+      <div id="holeOut" class="muted"></div>
       <label><span>Machine X runs toward row 1</span><input type="checkbox" id="flipX"></label>
       <label><span>Machine Y runs toward the front</span><input type="checkbox" id="flipY"></label>
       <div id="opOut" class="out"></div>
@@ -343,6 +354,9 @@ td input[type=number] { width: 58px; }
   </div>
   <div id="rParts" hidden>
     <div style="overflow-x:auto"><table id="lineTable"><thead><tr><th title="in a tray / feeder (untick = hand place)">use</th><th>#</th><th>value</th><th>qty</th><th>parts</th><th title="tray / lane, or Opulo feeder / channel @ mm from the first end">where</th><th>tape</th><th>pitch</th><th>carrier</th></tr></thead><tbody></tbody></table></div>
+    <h2 style="font-size:14px;margin:14px 0 2px">Part sizes<span class="info" tabindex="0" data-tip="Body size, height and nozzle tip written to OpenPnP, one row per footprint. X / Y come from the outline drawn in the .kicad_pcb (Fab layer). Heights are not in the board file, so they are typical values. Change a value, or press ✓ if it is right; both are remembered for every board that uses the footprint.">i</span></h2>
+    <div id="sizeInfo" class="muted"></div>
+    <div style="overflow-x:auto"><table id="sizeTable"><thead><tr><th>footprint</th><th>X</th><th>Y</th><th>height</th><th>nozzle</th><th></th></tr></thead><tbody></tbody></table></div>
   </div>
 </aside>
 <div id="tipBox"></div>
@@ -350,10 +364,10 @@ td input[type=number] { width: 58px; }
 
 <script src="vendor/jscad-modeling.min.js"></script>
 <script>if (!window.jscadModeling) document.write('<script src="https://unpkg.com/@jscad/modeling@2.12.5/dist/jscad-modeling.min.js"><\/script>');</script>
-<script src="pnp_stand_core.js?v=5"></script>
-<script src="pnp_tray_core.js?v=5"></script>
-<script src="pnp_openpnp_core.js?v=3"></script>
-<script src="fit_fiducials.js?v=2"></script>
+<script src="pnp_stand_core.js?v=6"></script>
+<script src="pnp_tray_core.js?v=6"></script>
+<script src="pnp_openpnp_core.js?v=4"></script>
+<script src="fit_fiducials.js?v=3"></script>
 <script src="pnp_sheet.js?v=1"></script>
 <script>
 'use strict';
@@ -367,10 +381,13 @@ td input[type=number] { width: 58px; }
 // DONE 2026-11-10: layout like KiCad / PrusaSlicer: top bar (files, auto-place, pack, outputs, chips), left = setup only,
 //   right = objects on the plates + properties of the one clicked (board, stand, tray / feeder), Parts tab = BOM table
 //   (click a line -> its feeder); expert stand fields under Advanced (ui-6 part). Tag pnp_stand-functional-2026-11-10 = before.
+// DONE 2026-12-22 (assembly-run field notes): part sizes read from the board file and editable (Parts tab); 2nd reference
+//   hole (rotation), kept when another board is opened; Export everything works before the machine position is known;
+//   a new board is auto-placed; "Next" button (nextStep).
 // TODO(ui-15) Right panel: edit per object (feeder type / channel of a section, move a section to another channel by
 //   drag in the feeder's table; a stand's bolt pair from the free holes around it).
-// TODO(ui-1) Rest of it: keep the machine position (fiducials, board Z, plate Z, reference hole) per machine + board
-//   layout, so another board on the same stands reuses it; show the fit's machine X/Y of each feeder in the list.
+// TODO(ui-1) Rest of it: keep the taught fiducials and board Z per machine + board layout, so another board on the same
+//   stands reuses them (reference holes and plate Z already carry over); show the fit's machine X/Y of each feeder in the list.
 // TODO(ui-4) Rest of it: hover / click a line to highlight its section on the plates (and section -> row); bulk untick by
 //   kind (connectors, QFP / BGA, switches).
 // TODO(ui-6) Hide expert fields by default (stand pin / boss / corner-mode details, tray wall dimensions) behind
@@ -389,7 +406,7 @@ td input[type=number] { width: 58px; }
 // TODO(ui-12) Sidebar is 360 px: on a small laptop the line table scrolls sideways; let the sidebar be dragged wider.
 const S = window.PnpStand, TR = window.PnpTray, OP = window.PnpOpenPnP, FIT = window.PnpFit, SH = window.PnpSheet;
 // the browser can keep an old copy of the core after an update; say so instead of failing later
-const CORE_VERSION = 5, TRAY_VERSION = 5, OPENPNP_VERSION = 3, FIT_VERSION = 2, SHEET_VERSION = 1;
+const CORE_VERSION = 6, TRAY_VERSION = 6, OPENPNP_VERSION = 4, FIT_VERSION = 3, SHEET_VERSION = 1;
 if (!S || S.VERSION !== CORE_VERSION || !TR || TR.VERSION !== TRAY_VERSION || !OP || OP.VERSION !== OPENPNP_VERSION || !FIT || FIT.VERSION !== FIT_VERSION || !SH || SH.VERSION !== SHEET_VERSION) {
   addEventListener('DOMContentLoaded', () => {
     const b = document.createElement('div');
@@ -416,14 +433,14 @@ const state = {
   snap: 0.5,
   openpnp: { origin: 'bboxLL', hole: '', x: '', y: '', flipX: false, flipY: false },
   tray: { tp: { ...TR.DEFAULT_TRAY }, bom: null, pos: {}, opos: {}, layout: null },
-  op: { notInTray: 'ignore', plateZ: 0, frame: 'fids', fidMode: 'machine', fids: {}, boardZ: '', fidPart: '' },
+  op: { notInTray: 'ignore', plateZ: 0, frame: 'fids', fidMode: 'machine', fids: {}, boardZ: '', fidPart: '', sizes: {} },
 };
 let M = null, KO = null, RES = null, TRAYS = null;
 
 function loadLocal() {
   try {
     const s = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
-    if (s && s.cfg) Object.assign(state, s, { sp: { ...S.DEFAULT_STAND, ...s.sp }, tray: mergeTray(s.tray), op: { ...{ notInTray: 'ignore', plateZ: 0, frame: 'fids', fidMode: 'machine', fids: {}, boardZ: '', fidPart: '' }, ...(s.op || {}) } });
+    if (s && s.cfg) Object.assign(state, s, { sp: { ...S.DEFAULT_STAND, ...s.sp }, tray: mergeTray(s.tray), op: { ...{ notInTray: 'ignore', plateZ: 0, frame: 'fids', fidMode: 'machine', fids: {}, boardZ: '', fidPart: '', sizes: {} }, ...(s.op || {}) } });
   } catch (e) { /* storage unavailable */ }
 }
 function mergeTray(t) { return { bom: null, pos: {}, opos: {}, layout: null, ...(t || {}), tp: { ...TR.DEFAULT_TRAY, ...((t && t.tp) || {}) } }; }
@@ -522,12 +539,12 @@ SP_KEYS.forEach((k) => $('sp_' + k).addEventListener('input', (e) => {
 function setPcb(pcb, center) {
   if (state.pcb && state.pcb.name !== pcb.name) {
     // another board: its BOM, tray / feeder positions and taught fiducials don't carry over (the old board keeps them
-    // in its saved slot, written here before anything changes); machine, stand and tray settings do
+    // in its saved slot, written here before anything changes); machine, stand and tray settings do, and so do the
+    // reference holes (they belong to the plates, not the board)
     saveBoardSlot();
     state.pcb = pcb; // from here on, saves go to the new board's slot
     state.tray = { ...state.tray, bom: null, pos: {}, opos: {}, layout: null };
     state.op = { ...state.op, fids: {}, boardZ: '' };
-    state.openpnp = { ...state.openpnp, hole: '', x: '', y: '' };
     TRAYS = null;
     initForms(); lineTable();
   }
@@ -536,6 +553,7 @@ function setPcb(pcb, center) {
     const ex = M.extent;
     state.place = { cx: Math.max(ex.x0 + pcb.W / 2, Math.min(ex.x1 - pcb.W / 2, state.place.cx)), cy: (ex.y0 + ex.y1) / 2, rot: 0, flip: !!state.place.flip };
   }
+  if (state.tray.bom) TR.tapeFromBodies(state.tray.bom.lines, OP.bodiesOf(pcb)); // BOM opened before the board
   if (pcb.thickness) { state.sp.pcbThick = pcb.thickness; $('sp_pcbThick').value = pcb.thickness; }
   holeTable();
   fidTable();
@@ -593,8 +611,13 @@ $('pcbFile').addEventListener('change', async (e) => {
       saveBoardSlot(); applyState(saved, pcb); setStatus(`✓ ${pcb.name}: saved layout restored`, 'ok'); return;
     }
     if (state.pcb && state.pcb.name !== pcb.name) saveBoardSlot(); // keep the previous board's layout
+    if (state.pcb && state.pcb.name === pcb.name) { // same board, edited in KiCad: keep where it sits
+      setPcb(pcb, false); repackTrays(false); lineTable(); update();
+      setStatus(`✓ ${pcb.name} reloaded, placement kept${RES && !RES.ok ? ', but the stands no longer fit: press Auto-place board' : ''}`, RES && !RES.ok ? 'bad' : 'ok');
+      return;
+    }
     setPcb(pcb, true);
-    if (pcb.mode === 'corners') setStatus('No mounting holes on this board: switched to corner stands (see "2 · PCB")', 'bad');
+    runAuto(false, pcb.mode === 'corners' ? 'no mounting holes on this board, so corner stands' : '');
   } catch (err) { setStatus('Import failed: ' + err.message, 'bad'); }
 });
 $('manRect').onclick = () => {
@@ -751,30 +774,35 @@ function update() {
     per.appendChild(b);
   });
   openpnpOut();
-  refreshChips(); renderObjects(); fitSoon();
+  sizeTable(); refreshChips(); renderObjects(); fitSoon();
   const lg = $('legend');
   lg.innerHTML = `<b>${state.cfg.plates.map((pl) => `${pl.name}: ${pl.lower ? 'a–g' : 'A–G'}${pl.prefix ? ' (prefix ' + pl.prefix + ')' : ''}, A at ${pl.aAt}`).join(' · ')}</b><br>` +
     `Grid ${M.nRows} rows × ${M.nCols} letters, ${M.P.pitch} mm pitch. Blue = stands, green = board, red = keep-out. The dot on the board marks its lower-left corner.`;
   saveLocal();
 }
 
+/** the reference holes as the core wants them (null = none entered) */
+const refOf = (o) => (o.hole ? { hole: o.hole, x: +o.x || 0, y: +o.y || 0, flipX: o.flipX, flipY: o.flipY, hole2: o.hole2, x2: o.x2, y2: o.y2 } : null);
 function openpnpOut() {
+  const hr = holesReady(), ho = $('holeOut');
+  ho.textContent = hr.msg; ho.style.color = !hr.ok ? css('--bad') : hr.one ? css('--warn') : css('--ok');
   const o = state.openpnp, out = $('opOut');
   if (!state.pcb || !RES) { out.textContent = ''; return; }
   const origin = state.pcb.origins && state.pcb.origins[o.origin];
   if (!origin) { out.textContent = 'This board has no ' + (o.origin === 'aux' ? 'drill/place origin set' : 'page origin (not imported from KiCad)'); return; }
-  const r = S.boardOrigin(M, state.pcb, state.place, origin, o.hole ? { hole: o.hole, x: +o.x || 0, y: +o.y || 0, flipX: o.flipX, flipY: o.flipY } : null);
+  const r = S.boardOrigin(M, state.pcb, state.place, origin, refOf(o));
   let s = `Origin on the plates (from the row-1/front corner): X ${r.plateX.toFixed(2)}  Y ${r.plateY.toFixed(2)}\nRotation ${state.place.rot}° (${state.place.flip ? 'BOTTOM side up' : 'top side up'})`;
   if (r.error) s += '\n' + r.error;
-  else if (r.x !== undefined) s += `\nOpenPnP board location: X ${r.x.toFixed(2)}  Y ${r.y.toFixed(2)}  Rot ${state.place.rot}`;
+  else if (r.x !== undefined) s += `\nOpenPnP board location: X ${r.x.toFixed(2)}  Y ${r.y.toFixed(2)}  Rot ${+(state.place.rot + r.deg).toFixed(3)}`;
   else s += '\nEnter a reference hole and its jogged machine X/Y to get the OpenPnP location.';
   out.textContent = s;
 }
-['originSel', 'refHole', 'refX', 'refY', 'flipX', 'flipY'].forEach((id) => $(id).addEventListener('input', () => {
+['originSel', 'refHole', 'refX', 'refY', 'refHole2', 'refX2', 'refY2', 'flipX', 'flipY'].forEach((id) => $(id).addEventListener('input', () => {
   const o = state.openpnp;
   o.origin = $('originSel').value; o.hole = $('refHole').value.trim(); o.x = $('refX').value; o.y = $('refY').value;
+  o.hole2 = $('refHole2').value.trim(); o.x2 = $('refX2').value; o.y2 = $('refY2').value;
   o.flipX = $('flipX').checked; o.flipY = $('flipY').checked;
-  openpnpOut(); saveLocal();
+  openpnpOut(); refreshChips(); saveLocal();
 }));
 
 // ------------------------------------------------------------ placement controls
@@ -799,7 +827,7 @@ function rotChecks() {
     box.appendChild(l);
   }
 }
-function runAuto(local) {
+function runAuto(local, note) {
   if (!state.pcb) return setStatus('Load a board first', 'bad');
   setStatus('Searching…', '');
   setTimeout(() => {
@@ -808,8 +836,8 @@ function runAuto(local) {
       rotations: state.rotAllowed, prefer: local ? 'here' : state.prefer,
       from: { x: state.place.cx, y: state.place.cy }, radius: local ? 40 : 0, step: local ? 0.5 : 1, flip: !!state.place.flip,
     });
-    if (r.best) { state.place = { ...r.best.place }; update(); setStatus(`✓ placed (${r.tried} positions, ${Math.round(performance.now() - t0)} ms)`, 'ok'); }
-    else setStatus('✗ ' + r.reason, 'bad');
+    if (r.best) { state.place = { ...r.best.place }; update(); setStatus(`✓ placed (${r.tried} positions, ${Math.round(performance.now() - t0)} ms)${note ? ' · ' + note : ''}`, 'ok'); }
+    else setStatus('✗ ' + r.reason + (note ? ' · ' + note : ''), 'bad');
   }, 20);
 }
 $('autoBtn').onclick = () => runAuto(false);
@@ -991,7 +1019,8 @@ function sheetModel() {
       model.steps.push(`#${s.id} (O${f.num} C${ch.num}): when the ${s.count} run out, slide the other ${s.refill} in and set PLAN-${s.id}'s feed count back to 0.`);
     model.steps.push('Host, OpenPnP closed: <code>python3 merge_into_openpnp.py</code> in the exported OpenPnP folder.',
       'Each PLAN- feeder: Position Camera → centre on the first part → Capture Camera Location → Z + rotation → Apply.',
-      'Open the job, run the fiducial check, place one of each before the full run.');
+      'Open the job, run the fiducial check, place one of each before the full run.',
+      'Every part off by the same amount, whatever its rotation: adjust the nozzle offset. Parts about 2° rotated: Machine Setup → bottom camera → image transforms → rotation.');
   } else if (TRAYS && TRAYS.pk) {
     model.holderWord = 'tray'; model.laneWord = 'Lane';
     model.legendNote = 'sprocket holes toward the front (low Y) of each lane; first part at the end with the engraved number';
@@ -1058,7 +1087,7 @@ function applyState(s, pcb) {
   const { app, format, saved, ...rest } = s;
   Object.assign(state, rest, {
     sp: { ...S.DEFAULT_STAND, ...rest.sp }, tray: mergeTray(rest.tray),
-    op: { notInTray: 'ignore', plateZ: 0, frame: 'fids', fidMode: 'machine', fids: {}, boardZ: '', fidPart: '', ...(rest.op || {}) },
+    op: { notInTray: 'ignore', plateZ: 0, frame: 'fids', fidMode: 'machine', fids: {}, boardZ: '', fidPart: '', sizes: {}, ...(rest.op || {}) },
     openpnp: { origin: 'bboxLL', hole: '', x: '', y: '', flipX: false, flipY: false, ...(rest.openpnp || {}) },
   });
   if (pcb) state.pcb = pcb; // a freshly opened .kicad_pcb wins over the stored copy (parts may have changed)
@@ -1147,6 +1176,42 @@ function lineTable() {
     tb.appendChild(tr);
   }
 }
+// ------------------------------------------------------------ part sizes (what OpenPnP gets per footprint)
+const sizeRows = () => (state.pcb && state.pcb.parts ? OP.sizeTable(state.pcb, state.tray.bom ? state.tray.bom.lines : null, state.op.notInTray, state.op.sizes) : []);
+/** no size found anywhere, or only the courtyard: the export would be wrong */
+const sizesToCheck = () => sizeRows().filter((r) => r.from === 'none' || r.from === 'courtyard');
+const SIZE_FROM = { edited: 'checked by you', board: 'X / Y from the board file, height typical', courtyard: 'only a courtyard in the board file: X / Y read large', name: 'from the footprint name', none: 'no size found: 2 × 2 × 1 mm is a placeholder' };
+let sizeSig = '';
+function sizeTable() {
+  const rows = sizeRows(), sig = JSON.stringify(rows);
+  if (sig === sizeSig) return; // drags call update() all the time; don't rebuild under the user's cursor
+  sizeSig = sig;
+  const tb = $('sizeTable').querySelector('tbody'), look = rows.filter((r) => r.from === 'none' || r.from === 'courtyard').length, h = rows.filter((r) => r.from !== 'edited' && r.guess).length - look;
+  tb.innerHTML = '';
+  $('sizeTable').style.display = rows.length ? '' : 'none';
+  const old = rows.length && !state.pcb.parts.some((p) => p.body);
+  $('sizeInfo').textContent = !rows.length ? 'Open the .kicad_pcb to see them.' : (look ? `${look} part${look > 1 ? 's need' : ' needs'} a size (red). ` : 'Every part has a size. ') + (h > 0 ? `${h} with a typical height worth a check (amber).` : '') + (old ? ' No outlines stored for this board: open the .kicad_pcb again to read them.' : '');
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    tr.className = r.from === 'none' || r.from === 'courtyard' ? 'look' : r.from !== 'edited' && r.guess ? 'maybe' : '';
+    tr.title = `${r.fp}\n${r.refs.join(' ')}\n${SIZE_FROM[r.from]}`;
+    const num = (k) => `<td><input type="number" min="0.05" step="0.05" data-k="${k}" value="${r[k]}"></td>`;
+    tr.innerHTML = `<td>${escH(fpShort(r.fp))}<div class="muted" style="font-size:11px">${escH(r.refs.length > 3 ? r.refs.slice(0, 3).join(' ') + ' +' + (r.refs.length - 3) : r.refs.join(' '))}</div></td>${num('w')}${num('h')}${num('height')}
+      <td><select data-k="tip">${OP.TIPS.map((x) => `<option ${x === r.tip ? 'selected' : ''}>${x}</option>`).join('')}</select></td>
+      <td>${r.from === 'edited' ? '<button data-undo title="Back to the automatic values">↺</button>' : '<button data-ok title="These values are right">✓</button>'}</td>`;
+    const keep = () => {
+      const v = Object.fromEntries([...tr.querySelectorAll('[data-k]')].map((x) => [x.dataset.k, x.dataset.k === 'tip' ? x.value : +x.value]));
+      if (!(v.w > 0 && v.h > 0 && v.height > 0)) return setStatus('Part sizes must be more than 0', 'bad');
+      state.op.sizes = { ...state.op.sizes, [r.fp]: v };
+      sizeTable(); refreshChips(); saveLocal();
+    };
+    tr.querySelectorAll('[data-k]').forEach((x) => x.addEventListener('change', keep));
+    const ok = tr.querySelector('[data-ok]'), un = tr.querySelector('[data-undo]');
+    if (ok) ok.onclick = keep;
+    if (un) un.onclick = () => { const s = { ...state.op.sizes }; delete s[r.fp]; state.op.sizes = s; sizeTable(); refreshChips(); saveLocal(); };
+    tb.appendChild(tr);
+  }
+}
 $('openBom').onclick = () => $('bomFile').click();
 $('bomFile').addEventListener('change', async (e) => {
   const f = e.target.files[0];
@@ -1167,6 +1232,7 @@ $('bomFile').addEventListener('change', async (e) => {
       const r = TR.parseBom(text);
       state.tray.bom = { name, lines: r.lines, skipped: r.skipped };
     }
+    if (state.pcb) TR.tapeFromBodies(state.tray.bom.lines, OP.bodiesOf(state.pcb));
     repackTrays(true); lineTable(); update();
   } catch (err) { setStatus('BOM import failed: ' + err.message, 'bad'); }
 });
@@ -1379,17 +1445,32 @@ function taughtFids() {
   for (const ref of boardFids()) { const v = state.op.fids[ref]; if (v && v.x != null && v.y != null) out[ref] = [v.x, v.y]; }
   return out;
 }
+/** the reference holes: {ok, one, msg}; catches a wrong hole or a typo (spacing) and a missing flip (angle) */
+function holesReady() {
+  const o = state.openpnp, h = o.hole && S.findHole(M, o.hole), h2 = o.hole2 && S.findHole(M, o.hole2);
+  const no = (msg) => ({ ok: false, msg });
+  if (!o.hole || opNum(o.x) == null || opNum(o.y) == null) return no('Enter a reference hole and its machine X / Y.');
+  if (!h || !h.exists) return no(`There is no hole ${o.hole} on these plates.`);
+  if (!o.hole2) return { ok: true, one: true, msg: 'One hole corrects a shift only. Add a second one, far from it, to correct rotation too.' };
+  if (!h2 || !h2.exists) return no(`There is no hole ${o.hole2} on these plates.`);
+  if (h2 === h) return no('The second hole must be a different one.');
+  if (opNum(o.x2) == null || opNum(o.y2) == null) return no(`Enter the machine X / Y of ${o.hole2}, or clear the second hole.`);
+  const f = S.plateFrame(M, refOf(o)), plan = Math.hypot(h2.x - h.x, h2.y - h.y);
+  if (Math.abs(f.stretch) > 2) return no(`${o.hole} and ${o.hole2} are ${plan.toFixed(1)} mm apart on the plates but ${(plan + f.stretch).toFixed(1)} mm by these numbers: wrong hole or a typo?`);
+  if (Math.abs(f.deg) > 5) return no(`These numbers turn the plates by ${f.deg.toFixed(1)}°: check the X / Y values and the two "runs toward" boxes.`);
+  return { ok: true, msg: `Plates rotated ${degStr(f.deg)}° on the machine, hole spacing within ${Math.abs(f.stretch).toFixed(2)} mm.` };
+}
 /** is the export going to be in machine coordinates? {ok, plate, msg} */
 function machineReady() {
   const f = state.op.frame;
   if (f === 'plate') return { ok: true, plate: true, msg: 'plate coordinates: every pick location is off by the same amount until you fit it' };
   if (f === 'hole') {
-    const o = state.openpnp, h = o.hole && S.findHole(M, o.hole);
-    if (!h || opNum(o.x) == null || opNum(o.y) == null) return { ok: false, msg: 'Machine position: enter a reference hole and its machine X / Y (section 7), or pick taught fiducials' };
-    return { ok: true, msg: 'reference hole ' + o.hole };
+    const o = state.openpnp, r = holesReady();
+    if (!r.ok) return { ok: false, msg: 'Machine position (left, 5): ' + r.msg };
+    return { ok: true, one: r.one, msg: r.one ? `reference hole ${o.hole}, shift only` : `reference holes ${o.hole} + ${o.hole2}` };
   }
   const n = Object.keys(taughtFids()).length;
-  if (n < 2) return { ok: false, msg: `Machine position: enter X / Y for at least 2 fiducials (${n} so far), or pick another option in section 7` };
+  if (n < 2) return { ok: false, msg: `Machine position: enter X / Y for at least 2 fiducials (${n} so far), or pick another option (left, 5)` };
   return { ok: true, msg: `${n} taught fiducials` };
 }
 /** project in plate coordinates (or through the reference hole), then the fiducial fit if that's the chosen frame */
@@ -1398,7 +1479,7 @@ function openpnpBuild() {
   const prj = OP.project({
     m: M, pcb: state.pcb, place: state.place, sp: ES(), lines: state.tray.bom ? state.tray.bom.lines : null,
     trays: TRAYS && TRAYS.pk ? { pk: TRAYS.pk, pl: TRAYS.pl } : null, opulo: TRAYS && TRAYS.op ? { op: TRAYS.op, pl: TRAYS.pl } : null, tp: state.tray.tp,
-    ref: state.op.frame === 'hole' && o.hole ? { hole: o.hole, x: +o.x || 0, y: +o.y || 0, flipX: o.flipX, flipY: o.flipY } : null,
+    ref: state.op.frame === 'hole' ? refOf(o) : null, sizes: state.op.sizes,
     plateZ: state.op.plateZ, notInTray: state.op.notInTray,
   });
   let fit = null;
@@ -1438,7 +1519,7 @@ function openpnpChecked() {
   if (!state.pcb || !state.pcb.parts) { setStatus('Open the .kicad_pcb first (placements come from it)', 'bad'); return null; }
   const ready = machineReady();
   if (!ready.ok) { setStatus(ready.msg, 'bad'); $('op_frame').scrollIntoView({ block: 'center' }); return null; }
-  if (ready.plate && !confirm('No machine position is set (section 7), so the OpenPnP files will be in plate coordinates: every pick location is off by the same amount.\n\nExport anyway (and fit it later with fit_fiducials.js)?')) return null;
+  if (ready.plate && !confirm('No machine position is set (left, 5), so the OpenPnP files will be in plate coordinates: every pick location is off by the same amount.\n\nExport anyway (and fit it later with fit_fiducials.js)?')) return null;
   return openpnpBuild().prj;
 }
 $('opBtn').onclick = () => {
@@ -1455,8 +1536,12 @@ $('opBtn').onclick = () => {
 // ------------------------------------------------------------ export everything
 $('allBtn').onclick = () => {
   if (!window.jscadModeling) return setStatus('JSCAD did not load (vendor/jscad-modeling.min.js)', 'bad');
-  let prj = null;
-  if (state.pcb && state.pcb.parts) { prj = openpnpChecked(); if (!prj) return; }
+  // stands and trays are printed before anything is on the machine, so a missing machine position only leaves OpenPnP out
+  let prj = null, left = '';
+  if (state.pcb && state.pcb.parts) {
+    if (!machineReady().ok) left = 'OpenPnP files left out until the machine position is filled in (left, 5)';
+    else { try { prj = openpnpChecked(); } catch (err) { return setStatus('OpenPnP export failed: ' + err.message, 'bad'); } if (!prj) return; }
+  }
   setStatus('Building everything…', '');
   setTimeout(() => {
     try {
@@ -1478,7 +1563,8 @@ $('allBtn').onclick = () => {
       if (prj) { prj.files.forEach((f) => files.push({ name: `${dir}openpnp/${f.name}`, data: enc(f.text) })); have.push(`OpenPnP project (${machineReady().msg})`); }
       files.push({ name: `${dir}${base}_project.json`, data: enc(JSON.stringify(state, null, 1)) });
       download(`${base}_all.zip`, S.zipStore(files), 'application/zip');
-      setStatus(`✓ ${base}_all.zip: ${have.join(', ')}, project JSON`, 'ok');
+      setStatus(`✓ ${base}_all.zip: ${have.join(', ')}, project JSON${left ? '. ' + left : ''}`, 'ok');
+      state.exported = state.pcb ? state.pcb.name : ''; refreshChips(); saveLocal();
     } catch (err) { setStatus('Export failed: ' + err.message, 'bad'); }
   }, 20);
 };
@@ -1594,12 +1680,14 @@ function refreshChips() {
   const secs = [...document.querySelectorAll('#left > details')];
   const mr = state.pcb && state.pcb.parts ? machineReady() : null;
   const placed = TRAYS ? TRAYS.pl.filter((q) => q && q.ok).length : 0, total = TRAYS ? (TRAYS.op ? TRAYS.op.feeders.length : TRAYS.pk.trays.length) : 0;
+  const need = sizesToCheck().length;
   const chips = [
     { t: 'Board', s: state.pcb ? 'ok' : '', sec: 1, sel: 'board', tip: state.pcb ? state.pcb.name : 'open a .kicad_pcb' },
     { t: 'Stands', s: !RES ? '' : RES.ok ? 'ok' : 'bad', sec: 2, sel: 'stands', tip: !RES ? '' : RES.ok ? `${RES.stands.length} fit` : RES.problems[0] },
     { t: 'BOM', s: state.tray.bom ? 'ok' : '', sec: 3, tab: 'parts', tip: state.tray.bom ? state.tray.bom.name : 'open a BOM or DigiKey order' },
     { t: isOpulo() ? 'Feeders' : 'Trays', s: !TRAYS ? '' : placed === total && total ? 'ok' : 'bad', sec: 3, sel: 'holders', tip: TRAYS ? `${placed} of ${total} placed` : '' },
-    { t: 'Machine position', s: !mr ? '' : !mr.ok ? 'bad' : mr.plate ? 'warn' : 'ok', sec: 4, tip: mr ? mr.msg : 'needs the board' },
+    ...(state.pcb && state.pcb.parts ? [{ t: need ? `${need} part size${need > 1 ? 's' : ''}` : 'Part sizes', s: need ? 'bad' : 'ok', tab: 'parts', tip: need ? 'no size found for these footprints: set them under Parts' : 'every part has a size' }] : []),
+    { t: 'Machine position', s: !mr ? '' : !mr.ok ? 'bad' : mr.plate || mr.one ? 'warn' : 'ok', sec: 4, tip: mr ? mr.msg : 'needs the board' },
   ];
   box.innerHTML = '';
   for (const c of chips) {
@@ -1613,6 +1701,20 @@ function refreshChips() {
     };
     box.appendChild(b);
   }
+  const n = nextStep(mr, need, placed === total);
+  $('nextBtn').textContent = 'Next: ' + n.t; $('nextBtn').title = n.tip; $('nextBtn').onclick = n.go;
+}
+/** the one thing to do now: {t, tip, go} */
+function nextStep(mr, need, placed) {
+  const b = state.tray.bom, open = (i) => { const d = document.querySelectorAll('#left > details')[i]; d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  if (!state.pcb) return { t: 'open the board', tip: 'A .kicad_pcb; it is placed on the plates for you', go: () => $('openPcb').click() };
+  if (!RES || !RES.ok) return { t: 'auto-place the board', tip: RES ? RES.problems[0] || '' : '', go: () => runAuto(false) };
+  if (!b && state.exported !== state.pcb.name && state.pcb.parts) return { t: 'open the BOM', tip: 'For the feeders and trays. Only need stands? Press Export everything', go: () => $('openBom').click() };
+  if (b && !placed) return { t: `place the ${isOpulo() ? 'feeders' : 'trays'}`, tip: 'Some do not fit where they are', go: () => $('trayPackBtn').click() };
+  if (need) return { t: `set ${need} part size${need > 1 ? 's' : ''}`, tip: 'No size was found for these footprints', go: () => { rtab('parts'); $('sizeTable').scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
+  if (state.exported !== state.pcb.name || !mr) return { t: 'export and print', tip: 'Stand STLs, setup list and map in one zip', go: () => $('allBtn').click() };
+  if (!mr.ok) return { t: 'enter the machine position', tip: 'With the plates set up: needed for the OpenPnP files', go: () => open(4) };
+  return { t: 'export for OpenPnP', tip: 'Board, job, parts and feeders in machine coordinates', go: () => $('opBtn').click() };
 }
 
 // ------------------------------------------------------------ info icons: hover / focus shows the text in one floating box
@@ -1669,6 +1771,7 @@ function initForms() {
   $('snap').value = state.snap;
   const o = state.openpnp;
   $('originSel').value = o.origin; $('refHole').value = o.hole; $('refX').value = o.x; $('refY').value = o.y;
+  $('refHole2').value = o.hole2 || ''; $('refX2').value = o.x2 || ''; $('refY2').value = o.y2 || '';
   $('flipX').checked = o.flipX; $('flipY').checked = o.flipY;
   trayFormFromState();
   $('op_notInTray').value = state.op.notInTray; $('op_plateZ').value = state.op.plateZ; $('op_frame').value = state.op.frame;
