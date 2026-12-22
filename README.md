@@ -286,8 +286,30 @@ in from each corner and are always keep-outs. Edit *Plate dimensions* if a plate
 slots on the plates → OpenPnP starter config. Opulo's strip feeder models are in
 [lumenpnp/src/FDM](https://github.com/opulo-inc/lumenpnp/tree/main/src/FDM).
 
+## Field notes (2026-12)
+
+From an assembly run on a LumenPnP, in the operator's order. Fixes marked *suggested* have not been tried on the machine.
+
+| Seen | What to do |
+|---|---|
+| Every part lands with the same offset, whatever its rotation | Adjust the nozzle offset in OpenPnP |
+| Parts land about 2° rotated, most visible on large parts | OpenPnP machine setup → bottom camera → image transforms: adjust the rotation |
+| The export asks for the machine position | *Machine position* = reference grid hole: jog to a grid hole and enter its X/Y |
+| Some parts have the wrong size | Correct them by hand. Cause: see *Not verified yet*, body sizes |
+| Exported feeder positions are far off | Capture each feeder's first part. *Suggested:* use taught fiducials, see *Not verified yet*, reference hole |
+| BGAs don't fit a strip feeder | Opulo's LumenPnP IC tray generator worked well |
+| A shield frame is too wide for the usual strip feeders | An adjustable strip feeder should fit; it needs bolts |
+| Bumping a strip feeder throws parts out | Open. Idea: a holder that helps peel the cover film and keeps it down when partly peeled |
+
 ## Not verified yet
 
+- Body sizes: `packageInfo()` (`pnp_openpnp_core.js`) knows the common chip sizes, SMA / SMB diodes, SOT-23 and SOT-583
+  families, and any footprint with `WxHmm` in its name. Everything else becomes 2 × 2 × 1 mm with an N14 tip,
+  marked as a guess: for example D_SOD-323, SOT-523, SOT-553, SOT-723, USB-C connectors, pin headers and inductors
+  named by part number. Check every part the export lists as guessed.
+- Reference grid hole: it corrects a shift (and flipped axes) only, not a plate that sits slightly rotated on the
+  machine. 1° of rotation moves a feeder 300 mm away from the hole by about 5 mm. Taught fiducials fit the rotation too.
+  A reported run with far-off feeder positions used the hole; whether rotation was the cause is not confirmed.
 - OpenPnP: the files load in OpenPnP 2.4 (merged into a copy of the default config). On a LumenPnP host a 64.8 mm test
   panel's job loads and its fiducials were taught (fit residual ≤ 0.07 mm); the merge with the fixed parts / packages and an
   actual pick and place haven't run yet. Bottom-side placements (none on that panel) and the board rotation with the axis
