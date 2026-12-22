@@ -326,6 +326,67 @@ const O = require('./pnp_openpnp_core.js');
   }
 }
 
+// ------------------------------------------------------------ part sizes, two reference holes, fit on a turned board (made-up board)
+{
+  const F = require('./fit_fiducials.js');
+  const near = (a, b, e = 2e-3) => Math.abs(a - b) < e;
+  const fpText = (lib, ref, value, x, y, gfx) => `(footprint "${lib}" (layer "F.Cu") (at ${x} ${y} 90) (property "Reference" "${ref}") (property "Value" "${value}") (attr smd) ${gfx})`;
+  const rect = (w, h, layer) => `(fp_rect (start ${-w / 2} ${-h / 2}) (end ${w / 2} ${h / 2}) (layer "${layer}"))`;
+  const brd = S.importKicadPcb(`(kicad_pcb (general (thickness 1.6)) (gr_rect (start 100 100) (end 160 140) (layer "Edge.Cuts"))
+    ${fpText('Diode_SMD:D_SOD-323', 'D1', 'BAT54', 110, 110, rect(1.8, 1.4, 'F.Fab') + rect(3.2, 1.9, 'F.CrtYd'))}
+    ${fpText('Lib:SHIELD_FRAME', 'SH1', 'frame', 130, 120, rect(26, 20, 'F.Fab'))}
+    ${fpText('Lib:L_ABC123', 'L1', '10uH', 120, 130, rect(5.5, 4.5, 'F.CrtYd'))}
+    ${fpText('Lib:MYSTERY', 'U9', 'x', 125, 130, '')}
+    ${fpText('Resistor_SMD:R_0402_1005Metric', 'R1', '1k', 140, 130, rect(1, 0.5, 'F.Fab'))}
+    ${fpText('Fiducial:Fiducial_1mm_Mask2mm', 'FID1', 'f', 103, 103, '')} ${fpText('Fiducial:Fiducial_1mm_Mask2mm', 'FID2', 'f', 157, 137, '')})`, 'sizes');
+  const rows = Object.fromEntries(O.sizeTable(brd, null, 'place', { MYSTERY: undefined }).map((r) => [r.refs[0], r]));
+  assert(rows.D1.w === 1.8 && rows.D1.h === 1.4 && rows.D1.from === 'board', 'part size: read from the Fab outline (SOD-323 1.8 x 1.4, was 2 x 2)');
+  assert(rows.L1.w === 5 && rows.L1.h === 4 && rows.L1.from === 'courtyard' && rows.L1.tip === 'N14', 'part size: courtyard less its margin when there is no Fab outline');
+  assert(rows.U9.from === 'none' && rows.R1.w === 1 && !rows.R1.guess, 'part size: a footprint with nothing drawn is reported, a known chip is not a guess');
+  assert(O.sizeTable(brd, null, 'place')[0].fp === 'MYSTERY', 'part size: the one with no size comes first');
+
+  const { lines } = T.linesFromParts(brd.parts);
+  T.tapeFromBodies(lines, O.bodiesOf(brd));
+  const ln = (r) => lines.find((l) => l.refs.includes(r));
+  assert(ln('L1').tapeW === 12 && ln('SH1').use === false && ln('R1').tapeW === 8 && ln('R1').pitch === 2, 'tape: guessed from the body when the name says nothing; a 26 mm frame is left out of the feeders');
+
+  // two reference holes on plates turned by 1 deg: every point lands where the machine has it; one hole is off far away
+  const a = Math.PI / 180, hA = S.findHole(m, 'b2'), hB = S.findHole(m, 'F36');
+  for (const flip of [false, true]) {
+    const fx = flip ? -1 : 1, mach = (p) => ({ x: 40 + Math.cos(a) * fx * p.x - Math.sin(a) * p.y, y: 70 + Math.sin(a) * fx * p.x + Math.cos(a) * p.y });
+    const q1 = mach(hA), q2 = mach(hB), far = { x: 500, y: 200 }, want = mach(far);
+    const one = S.plateFrame(m, { hole: 'b2', ...q1, flipX: flip }), two = S.plateFrame(m, { hole: 'b2', ...q1, flipX: flip, hole2: 'F36', x2: q2.x, y2: q2.y });
+    assert(near(two.map(far).x, want.x) && near(two.map(far).y, want.y) && near(two.deg, 1) && near(two.stretch, 0), `reference holes${flip ? ' (X flipped)' : ''}: two holes recover a 1 deg plate rotation`);
+    assert(Math.hypot(one.map(far).x - want.x, one.map(far).y - want.y) > 5, `reference holes${flip ? ' (X flipped)' : ''}: one hole leaves that point more than 5 mm off`);
+  }
+
+  // Opulo feeders on a board turned 90 deg, taught fiducials in machine X/Y: placements and feeders land on the machine
+  const place = { cx: 150, cy: 60, rot: 90 }, sps = S.effectiveStand({ pcbThick: 1.6 }), tpo = { ...T.DEFAULT_TRAY };
+  const op = T.opuloPack(lines, tpo);
+  const pl = T.placeOpulo(m, ko, op.feeders, { rects: [{ ...S.pcbRect(brd, place), label: 'board' }], polys: [] }, tpo, { x: 150, y: 60 }, {});
+  const build = (ref, sizes) => O.project({ m, pcb: brd, place, sp: sps, lines, opulo: { op, pl }, tp: tpo, ref, plateZ: 0, notInTray: 'place', sizes });
+  const plan = build(null), mach = (p) => ({ x: 40 + Math.cos(a) * p.x - Math.sin(a) * p.y, y: 70 + Math.sin(a) * p.x + Math.cos(a) * p.y });
+  const taught = {};
+  for (const f of brd.parts.filter((p) => /^FID/.test(p.ref))) { const q = mach(S.toMachine(brd, place, f.u, f.v)); taught[f.ref] = [q.x, q.y]; }
+  const asMap = Object.fromEntries(plan.files.map((f) => [f.name, f.text]));
+  const fitted = F.fitProject(asMap, taught, { machine: true });
+  const firsts = (txt) => [...txt.matchAll(/ReferenceTrayFeeder"[\s\S]*?<location units="Millimeters" x="([-\d.]+)" y="([-\d.]+)"[\s\S]*?<offsets units="Millimeters" x="([-\d.]+)" y="([-\d.]+)"/g)].map((x) => x.slice(1).map(Number));
+  const ok = (got) => got.length === plan.feeders.length && got.length > 0 && got.every((g, i) => { const f = plan.feeders[i], w = mach(f.first), e = mach({ x: f.first.x + f.offset.x, y: f.first.y + f.offset.y }); return near(g[0], w.x) && near(g[1], w.y) && near(g[2], e.x - w.x) && near(g[3], e.y - w.y); });
+  assert(ok(firsts(fitted.files['feeders.xml'])), `fit on a board turned 90 deg: ${plan.feeders.length} feeders land where the machine has them`);
+  {
+    const bx = fitted.files['sizes.board.xml'].match(/id="D1"[^>]*>\s*<location [^>]*x="([-\d.]+)" y="([-\d.]+)"/).slice(1).map(Number), d1 = brd.parts.find((p) => p.ref === 'D1');
+    const w = mach(S.toMachine(brd, place, d1.u, d1.v)), got = { x: plan.loc.x - bx[1], y: plan.loc.y + bx[0] }; // board location at 90 deg
+    assert(near(got.x, w.x) && near(got.y, w.y), 'fit on a board turned 90 deg: D1 lands where the machine has it');
+  }
+  const q1 = mach(hA), q2 = mach(hB);
+  const viaHoles = build({ hole: 'b2', ...q1, hole2: 'F36', x2: q2.x, y2: q2.y }, { MYSTERY: { w: 7, h: 6, height: 2, tip: 'N24' } });
+  const fx = (n) => viaHoles.files.find((f) => f.name === n).text;
+  assert(ok(firsts(fx('feeders.xml'))) && near(viaHoles.loc.rot, 91), 'two reference holes: feeders and the board angle land the same way');
+  assert(/id="MYSTERY"[^>]*>\s*<footprint [^>]*body-width="7" body-height="6"/.test(fx('packages.xml')) && /id="MYSTERY-x"[^>]*height="2"/.test(fx('parts.xml')) && !viaHoles.notes.some((n) => /MYSTERY/.test(n)),
+    'part size: the edited size is what the export writes, and it is no longer listed as a guess');
+  assert(plan.notes.some((n) => /No body size found/.test(n) && /MYSTERY-x/.test(n)), 'part size: without an edit the export note names it');
+}
+
 // ------------------------------------------------------------ print sheet (pnp_sheet.js): map + loading list from plain data
 {
   const SH = require('./pnp_sheet.js');

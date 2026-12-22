@@ -16,7 +16,7 @@
   const node = typeof module !== 'undefined' && module.exports;
   const S = node ? require('./pnp_stand_core.js') : root.PnpStand;
   const TR = node ? require('./pnp_tray_core.js') : root.PnpTray;
-  const VERSION = 3;
+  const VERSION = 4;
 
   // OpenPnP 2.4 default ReferenceStripFeeder vision pipeline (copied from its default machine.xml)
   const STRIP_PIPELINE = "<pipeline>\n               <stages>\n                  <cv-stage class=\"org.openpnp.vision.pipeline.stages.ImageCapture\" name=\"original\" enabled=\"true\" default-light=\"true\" settle-option=\"Settle\" count=\"1\"/>\n                  <cv-stage class=\"org.openpnp.vision.pipeline.stages.BlurMedian\" name=\"cleanup-original\" enabled=\"true\" kernel-size=\"5\"/>\n                  <cv-stage class=\"org.openpnp.vision.pipeline.stages.ConvertColor\" name=\"gray\" enabled=\"true\" conversion=\"Bgr2Gray\"/>\n                  <cv-stage class=\"org.openpnp.vision.pipeline.stages.DetectEdgesCanny\" name=\"find-edges\" enabled=\"true\" threshold-1=\"5.0\" threshold-2=\"15.0\"/>\n                  <cv-stage class=\"org.openpnp.vision.pipeline.stages.BlurGaussian\" name=\"predetect-1\" enabled=\"true\" kernel-size=\"5\" property-name=\"BlurGaussian\"/>\n                  <cv-stage class=\"org.openpnp.vision.pipeline.stages.BlurMedian\" name=\"predetect-2\" enabled=\"false\" kernel-size=\"7\"/>\n                  <cv-stage class=\"org.openpnp.vision.pipeline.stages.DetectFixedCirclesHough\" name=\"results\" enabled=\"true\" dp=\"1.0\" param-1=\"25.0\" param-2=\"20.0\"/>\n                  <cv-stage class=\"org.openpnp.vision.pipeline.stages.ImageRecall\" name=\"recalled\" enabled=\"true\" image-stage-name=\"original\"/>\n                  <cv-stage class=\"org.openpnp.vision.pipeline.stages.DrawCircles\" name=\"display\" enabled=\"true\" circles-stage-name=\"results\" thickness=\"1\">\n                     <color r=\"255\" g=\"0\" b=\"0\" a=\"255\"/>\n                  </cv-stage>\n               </stages>\n            </pipeline>";
@@ -53,9 +53,44 @@
     if (b) {
       const w = +b[1], h = +b[2], big = Math.max(w, h);
       const height = /Oscillator|Crystal/.test(f) ? 1.0 : /QFP/.test(f) ? 1.6 : 0.8;
-      return P(w, h, height, big <= 2.5 ? 'N08' : big <= 5 ? 'N14' : big <= 10 ? 'N24' : big <= 20 ? 'N40' : 'N75', true);
+      return P(w, h, height, tipFor(big), true);
     }
-    return P(2, 2, 1.0, 'N14', true);
+    return { ...P(2, 2, 1.0, 'N14', true), unknown: true };
+  }
+
+  const tipFor = (big) => (big <= 2.5 ? 'N08' : big <= 5 ? 'N14' : big <= 10 ? 'N24' : big <= 20 ? 'N40' : 'N75');
+  const TIPS = ['N045', 'N08', 'N14', 'N24', 'N40', 'N75'];
+  /**
+   * Size used for a footprint: the user's own values (override: {w, h, height, tip}), else the outline drawn in the
+   * board file (body, see PnpStand.footprintBody) with height / tip from packageInfo, else packageInfo alone.
+   * from: 'edited' | 'board' | 'courtyard' | 'name' (table or WxHmm in the footprint name) | 'none' (2 x 2 mm, a pure guess).
+   * guess = height or size still to be checked against the datasheet.
+   */
+  function partSize(fp, value, body, override) {
+    const t = packageInfo(fp, value);
+    if (override) return { w: +override.w, h: +override.h, height: +override.height, tip: override.tip || t.tip, from: 'edited', guess: false };
+    const known = !t.unknown;
+    if (body && body.w > 0 && body.h > 0 && !(body.from === 'courtyard' && known))
+      return { w: body.w, h: body.h, height: t.height, tip: known ? t.tip : tipFor(Math.max(body.w, body.h)), from: body.from === 'courtyard' ? 'courtyard' : 'board', guess: t.guess };
+    return { w: t.w, h: t.h, height: t.height, tip: t.tip, from: known ? 'name' : 'none', guess: t.guess };
+  }
+  /** footprint name (no library) -> body, from the imported board */
+  function bodiesOf(pcb) {
+    const out = {};
+    for (const p of (pcb && pcb.parts) || []) { const k = String(p.footprint).split(':').pop(); if (p.body && !out[k]) out[k] = p.body; }
+    return out;
+  }
+  /** one row per footprint that goes in the export: { fp, refs, w, h, height, tip, from, guess }, the ones to check first */
+  function sizeTable(pcb, lines, notInTray, sizes) {
+    const bodies = bodiesOf(pcb), rows = new Map();
+    for (const q of boardPlacements(pcb, lines, notInTray)) {
+      if (q.type === 'Fiducial') continue;
+      const fp = q.line.footprint;
+      if (!rows.has(fp)) rows.set(fp, { fp, refs: [], ...partSize(fp, q.line.value, bodies[fp], (sizes || {})[fp]) });
+      rows.get(fp).refs.push(q.p.ref);
+    }
+    const rank = (r) => (r.from === 'none' ? 0 : r.from === 'courtyard' ? 1 : r.guess ? 2 : 3);
+    return [...rows.values()].sort((a, b) => rank(a) - rank(b) || a.fp.localeCompare(b.fp));
   }
 
   /** OpenPnP id for a BOM line: footprint without the metric suffix + value, e.g. "C_0402-100nF", "SOT-23-6-SRV05-4ATCT" */
@@ -142,16 +177,19 @@
   /**
    * opts: { m, pcb, place, sp (effective stand), lines (tray BOM lines or null), trays ({pk, pl} or null),
    *         opulo ({op: opuloPack result, pl: placeOpulo result} or null; used instead of trays), tp,
-   *         ref: {hole, x, y, flipX, flipY} (plate -> machine; without it coordinates stay in the plate frame),
+   *         ref: {hole, x, y, flipX, flipY, hole2, x2, y2} (plate -> machine; without it coordinates stay in the plate frame;
+   *         the second hole is optional and adds the rotation), sizes: {footprint: {w, h, height, tip}} (user's own),
    *         plateZ (machine Z of the plate top), notInTray: 'ignore' | 'place' }
    * Returns { name, files: [{name, text}], notes: [string] }
    */
   function project(o) {
     const notes = [];
     const name = String(o.pcb.name || 'board').replace(/[^\w.-]+/g, '_');
-    const m = o.m, h = o.ref && o.ref.hole ? S.findHole(m, o.ref.hole) : null;
-    const sx = o.ref && o.ref.flipX ? -1 : 1, syy = o.ref && o.ref.flipY ? -1 : 1;
-    const toMachine = (p) => (h ? { x: o.ref.x + sx * (p.x - h.x), y: o.ref.y + syy * (p.y - h.y) } : { x: p.x, y: p.y });
+    const m = o.m, h = S.plateFrame(m, o.ref);
+    const toMachine = (p) => (h ? h.map(p) : { x: p.x, y: p.y }), turn = h ? h.deg : 0;
+    const bodies = bodiesOf(o.pcb), sizeOf = (fp, value) => partSize(fp, value, bodies[fp], (o.sizes || {})[fp]);
+    if (h && h.two) notes.push(`Machine coordinates from two reference holes: plates rotated ${turn.toFixed(3)} deg on the machine, hole spacing off by ${h.stretch.toFixed(2)} mm.`);
+    else if (h) notes.push('One reference hole corrects a shift only. If the plates sit slightly rotated, feeders far from the hole are off (1 deg = 5 mm at 300 mm): add a second hole.');
     if (!h) notes.push('No reference hole set (section 5, "OpenPnP board location"): X/Y are in the plate frame (row-1 / front corner = 0,0), not machine coordinates.');
     const plateZ = +o.plateZ || 0;
 
@@ -167,9 +205,9 @@
         parts.set('FIDUCIAL-1mm', { id: 'FIDUCIAL-1mm', name: 'Fiducial 1 mm', height: 0, pkg: 'FIDUCIAL-1mm' });
         continue;
       }
-      const fp = q.line.footprint, info = packageInfo(fp, q.line.value), pkg = pkgIdOf(fp);
-      if (!pkgs.has(pkg)) pkgs.set(pkg, { id: pkg, desc: fp + (info.guess ? ' (size guessed: check)' : ''), w: info.w, h: info.h, tip: info.tip });
-      if (!parts.has(q.partId)) parts.set(q.partId, { id: q.partId, name: [q.line.value, q.line.mpn].filter(Boolean).join(' '), height: info.height, pkg, guess: info.guess });
+      const fp = q.line.footprint, info = sizeOf(fp, q.line.value), pkg = pkgIdOf(fp);
+      if (!pkgs.has(pkg)) pkgs.set(pkg, { id: pkg, desc: fp + (info.from === 'none' ? ' (size guessed: check)' : info.guess ? ' (height guessed: check)' : ''), w: info.w, h: info.h, tip: info.tip });
+      if (!parts.has(q.partId)) parts.set(q.partId, { id: q.partId, name: [q.line.value, q.line.mpn].filter(Boolean).join(' '), height: info.height, pkg, guess: info.guess, noSize: info.from === 'none' });
     }
     const noBom = pls.filter((q) => q.type !== 'Fiducial' && !q.inBom).map((q) => q.p.ref);
     if (o.lines && noBom.length) notes.push(`Not in the loaded BOM (so set to Ignore): ${noBom.join(' ')}`);
@@ -178,7 +216,7 @@
     const origin = S.toMachine(o.pcb, o.place, 0, 0);
     const bl = toMachine(origin);
     const boardZ = plateZ + o.sp.height + (o.pcb.thickness || o.sp.pcbThick);
-    const loc = { side: o.place.flip ? 'Bottom' : 'Top', x: bl.x, y: bl.y, z: boardZ, rot: o.place.rot };
+    const loc = { side: o.place.flip ? 'Bottom' : 'Top', x: bl.x, y: bl.y, z: boardZ, rot: +(o.place.rot + turn).toFixed(4) };
     if (o.place.flip) notes.push('Bottom side up: OpenPnP mirrors bottom placements itself; check the board location on the machine (not verified).');
     if (o.pcb.parts && o.pcb.parts.some((p) => p.side === 'Bottom' && p.smd && !p.excludePos)) notes.push('The board has bottom-side parts: their rotation convention is not verified against OpenPnP.');
 
@@ -194,7 +232,7 @@
           // sprocket holes every 4 mm along the lane; first one ~2 mm in from the start of the tape, last ~2 mm before the end
           const x0 = pl.rect.x0 + sec.aTape + 2, x1 = pl.rect.x0 + sec.a1 - 2;
           feeders.push({ id: `PLAN-${r.id}`, name: `T${t.num}L${r.lane} #${r.id} ${l.value.split(' / ')[0]}`.slice(0, 60), partId: partIdOf(l),
-            tapeType: l.carrier === 'paper' ? 'WhitePaper' : 'BlackPlastic', tapeW: l.tapeW, pitch: l.pitch, z: plateZ + r.z, rot: 0,
+            tapeType: l.carrier === 'paper' ? 'WhitePaper' : 'BlackPlastic', tapeW: l.tapeW, pitch: l.pitch, z: plateZ + r.z, rot: turn,
             ref: toMachine({ x: x0, y: r.sprocketY }), last: toMachine({ x: Math.max(x0 + 4, x1), y: r.sprocketY }) });
           partFor(l);
         }
@@ -209,7 +247,7 @@
         for (const c of TR.opuloCoords(f, pl, o.tp)) {
           const s = c.sec, l = s.line;
           feeders.push({ kind: 'tray', id: s.of > 1 ? `PLAN-${s.id}-${s.k}` : `PLAN-${s.id}`, name: `O${f.num}C${c.channel} #${s.id} ${l.value.split(' / ')[0]}${s.refill ? ' +' + s.refill + ' refill' : ''}`.slice(0, 60), partId: partIdOf(l),
-            n: c.n, z: plateZ + c.z, rot: 0, first: toMachine(c.first), offset: { x: sx * c.offset.x, y: syy * c.offset.y } });
+            n: c.n, z: plateZ + c.z, rot: turn, first: toMachine(c.first), offset: h ? h.vec(c.offset) : { x: c.offset.x, y: c.offset.y } });
           partFor(l);
         }
       });
@@ -219,12 +257,14 @@
     }
     function partFor(l) { // fed line with no placement on this board (e.g. ordered spare part)
       if (parts.has(partIdOf(l))) return;
-      const info = packageInfo(l.footprint, l.value), pkg = pkgIdOf(l.footprint);
+      const info = sizeOf(l.footprint, l.value), pkg = pkgIdOf(l.footprint);
       if (!pkgs.has(pkg)) pkgs.set(pkg, { id: pkg, desc: l.footprint, w: info.w, h: info.h, tip: info.tip });
-      parts.set(partIdOf(l), { id: partIdOf(l), name: l.value, height: info.height, pkg });
+      parts.set(partIdOf(l), { id: partIdOf(l), name: l.value, height: info.height, pkg, guess: info.guess, noSize: info.from === 'none' });
     }
-    const guessed = [...parts.values()].filter((q) => q.guess).map((q) => q.id);
-    if (guessed.length) notes.push(`Part height / body size guessed (check the datasheet): ${guessed.join(', ')}`);
+    const noSize = [...parts.values()].filter((q) => q.noSize).map((q) => q.id);
+    if (noSize.length) notes.push(`No body size found, 2 x 2 x 1 mm written (set it under Parts > Part sizes): ${noSize.join(', ')}`);
+    const guessed = [...parts.values()].filter((q) => q.guess && !q.noSize).map((q) => q.id);
+    if (guessed.length) notes.push(`Part height guessed (check the datasheet): ${guessed.join(', ')}`);
 
     const counts = { place: pls.filter((q) => q.type === 'Place').length, ignore: pls.filter((q) => q.type === 'Ignore').length, fid: fids.length };
     const readme = readmeText(name, counts, loc, feeders, notes, !!h, plateZ, o);
@@ -417,7 +457,7 @@ if __name__ == "__main__":
     print("Done. Start OpenPnP and open the .job.xml.")
 `;
 
-  const api = { VERSION, packageInfo, partIdOf, boardPlacements, boardXml, jobXml, partsXml, packagesXml, stripFeederXml, trayFeederXml, project, MERGE_PY };
+  const api = { VERSION, TIPS, packageInfo, partSize, bodiesOf, sizeTable, partIdOf, boardPlacements, boardXml, jobXml, partsXml, packagesXml, stripFeederXml, trayFeederXml, project, MERGE_PY };
   if (node) module.exports = api;
   else root.PnpOpenPnP = api;
 })(typeof window !== 'undefined' ? window : globalThis);

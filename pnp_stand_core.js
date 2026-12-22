@@ -267,6 +267,28 @@
   }
   const isEdge = (node) => { const l = kid(node, 'layer'); return l && l[1] === 'Edge.Cuts'; };
 
+  /**
+   * Body size of a footprint in its own frame (rotation 0), mm: the outline on the Fab layer, else the courtyard less
+   * KiCad's usual 0.25 mm margin per side (that one includes the pads, so it reads large). null = nothing drawn.
+   */
+  function footprintBody(node) {
+    const box = (re) => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const g of node) {
+        if (!Array.isArray(g) || !/^fp_(line|arc|rect|circle|poly|curve)$/.test(g[0])) continue;
+        const l = kid(g, 'layer');
+        if (!l || !re.test(l[1])) continue;
+        for (const p of edgeShape(g, (q) => q) || []) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+      }
+      return x1 - x0 > 0.15 && y1 - y0 > 0.15 ? { w: x1 - x0, h: y1 - y0 } : null;
+    };
+    const r2 = (x) => +x.toFixed(2);
+    const fab = box(/^[FB]\.Fab$/);
+    if (fab) return { w: r2(fab.w), h: r2(fab.h), from: 'fab' };
+    const cy = box(/^[FB]\.CrtYd$/);
+    return cy && cy.w > 0.7 && cy.h > 0.7 ? { w: r2(cy.w - 0.5), h: r2(cy.h - 0.5), from: 'courtyard' } : null;
+  }
+
   /** Parse a .kicad_pcb text into a PCB model; minDrill filters out vias-in-pads / mouse bites. */
   function importKicadPcb(text, name, opts) {
     const minDrill = (opts && opts.minDrill) || 1.0;
@@ -300,7 +322,7 @@
         {
           const attr = kid(node, 'attr') || [], lay = kid(node, 'layer');
           const has = (w) => attr.includes(w) || !!kid(node, w);
-          parts.push({ ref, value, mpn, mfr, footprint: fpName, x: fx, y: fy, rot: parseFloat(at[3]) || 0, side: lay && lay[1] === 'B.Cu' ? 'Bottom' : 'Top',
+          parts.push({ ref, value, mpn, mfr, footprint: fpName, body: footprintBody(node), x: fx, y: fy, rot: parseFloat(at[3]) || 0, side: lay && lay[1] === 'B.Cu' ? 'Bottom' : 'Top',
             smd: attr.includes('smd'), tht: attr.includes('through_hole'), boardOnly: has('board_only'), excludePos: has('exclude_from_pos_files'), dnp: has('dnp') });
         }
         for (const g of node) {
@@ -1048,18 +1070,41 @@
     if (!origin) return null;
     const p = toMachine(pcb, place, origin.u, origin.v);
     if (!ref || !ref.hole) return { plateX: p.x, plateY: p.y };
-    const h = findHole(m, ref.hole);
-    if (!h) return { plateX: p.x, plateY: p.y, error: 'unknown reference hole' };
-    const sx = ref.flipX ? -1 : 1, sy = ref.flipY ? -1 : 1;
-    return { plateX: p.x, plateY: p.y, x: ref.x + sx * (p.x - h.x), y: ref.y + sy * (p.y - h.y) };
+    const f = plateFrame(m, ref);
+    if (!f) return { plateX: p.x, plateY: p.y, error: 'unknown reference hole' };
+    return { plateX: p.x, plateY: p.y, ...f.map(p), deg: f.deg };
   }
 
-  const VERSION = 5; // bump when the page needs something new from the core (the page checks it)
+  /**
+   * Plate -> machine from one reference hole, or two. ref: { hole, x, y, flipX, flipY, hole2, x2, y2 }.
+   * One hole gives a shift only; a second one also gives the rotation of the plates on the machine.
+   * Returns null without a (known) first hole, else { map(p), vec(v), deg, two, stretch }: stretch = how much further
+   * apart the two holes are on the machine than on the plan, mm (far from 0 = wrong hole or a typo).
+   */
+  function plateFrame(m, ref) {
+    const h = ref && ref.hole ? findHole(m, ref.hole) : null;
+    if (!h) return null;
+    const fx = ref.flipX ? -1 : 1, fy = ref.flipY ? -1 : 1, num = (v) => v !== '' && v != null && isFinite(+v);
+    const X = +ref.x || 0, Y = +ref.y || 0;
+    const h2 = ref.hole2 ? findHole(m, ref.hole2) : null;
+    let th = 0, stretch = 0;
+    const two = !!(h2 && h2 !== h && num(ref.x2) && num(ref.y2));
+    if (two) {
+      const ax = fx * (h2.x - h.x), ay = fy * (h2.y - h.y), bx = +ref.x2 - X, by = +ref.y2 - Y;
+      th = Math.atan2(ax * by - ay * bx, ax * bx + ay * by);
+      stretch = hyp(bx, by) - hyp(ax, ay);
+    }
+    const c = Math.cos(th), s = Math.sin(th);
+    const vec = (v) => ({ x: c * fx * v.x - s * fy * v.y, y: s * fx * v.x + c * fy * v.y });
+    return { map: (p) => { const d = vec({ x: p.x - h.x, y: p.y - h.y }); return { x: X + d.x, y: Y + d.y }; }, vec, deg: (th * 180) / Math.PI, two, stretch };
+  }
+
+  const VERSION = 6; // bump when the page needs something new from the core (the page checks it)
   const api = {
     VERSION,
     LETTERS, PROFILES, DEFAULT_STAND, BOLT_PRESETS, effectiveStand, buildMachine, holesNear, findHole, parseKeepouts,
     parseSexpr, importKicadPcb, rectPcb, toMachine, pcbRect, derived, candidatesFor, evaluate,
-    autoPlace, standSolid, printLayout, stlBinary, zipStore, scadSource, boardOrigin,
+    autoPlace, standSolid, printLayout, stlBinary, zipStore, scadSource, boardOrigin, plateFrame, footprintBody,
     CORNERS, mountsOf, numberMounts, cornerParts, standOutline, hullPts, labelFace, bodyTop, pocketDepthOf, digits, fixTjunctions,
     _: { distPointSeg, distSegSeg, distSegRect, distPointRect, rectsOverlap, pointInRect },
   };
