@@ -14,6 +14,7 @@
 ## How to build, run and check
 - Run: open `pnp_stand.html` in a browser (`#demo` for a sample board). No build step.
 - Check after every change: `node test_core.js` (no arguments: grid, stands, trays, closed meshes, README *Settings reference* vs code defaults). Pass `[board.kicad_pcb] [out_dir] [corner board] [bom.csv]` to also cover board import, the OpenPnP project and BOM import. <!-- TODO owner: which reference boards to pass -->
+- Deploy: a push to main that passes the tests moves the `live` branch (`.github/workflows/deploy.yml`), and hosted copies follow `live`. Never push to `live` by hand; to undo a release, revert it on main.
 - Tool versions: Node 18+ (CLI and tests), Python 3 (OpenPnP merge script), OpenPnP 2.4.
 
 ## Rules

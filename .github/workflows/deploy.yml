@@ -1,0 +1,46 @@
+name: test and deploy
+
+# Every pull request and every push to main runs the tests. When main passes, the `live` branch moves
+# to that commit. Hosted copies follow `live` by themselves, so this workflow needs no server access or secrets.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node test_core.js
+
+  mark-live:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: mark-live
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Move live to this commit
+        run: |
+          git fetch -q origin '+refs/heads/live:refs/remotes/origin/live' || true
+          if git merge-base --is-ancestor HEAD origin/live 2>/dev/null; then
+            echo "live already has this commit"   # an older run that finished late
+          else
+            git push origin HEAD:refs/heads/live   # no force: live only ever moves forward
+          fi
