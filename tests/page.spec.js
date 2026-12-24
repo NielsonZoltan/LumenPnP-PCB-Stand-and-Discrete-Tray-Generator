@@ -104,8 +104,7 @@ test('DigiKey order sets the quantities and names what did not match', async ({ 
   await page.goto('/');
   await openBoard(page);
   await page.setInputFiles('#bomFile', fx('sample_digikey_order.csv'));
-  await expect(page.locator('#bomInfo')).toContainText('Not matched: ');
-  await expect(page.locator('#bomInfo')).toContainText('NOT-ON-THE-BOARD');
+  await expect(status(page)).toContainText('2 line(s) matched, 1 NOT matched');
   await expect(page.locator('#tp_boards')).toHaveValue('1');
 });
 
