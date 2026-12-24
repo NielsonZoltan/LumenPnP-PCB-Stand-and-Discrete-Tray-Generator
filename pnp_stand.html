@@ -1218,6 +1218,7 @@ $('bomFile').addEventListener('change', async (e) => {
   e.target.value = '';
   if (!f) return;
   try {
+    let said = null; // shown last: update() writes its own status
     const text = await f.text(), name = f.name.replace(/\.csv$/i, '');
     if (TR.isDigiKeyOrder(text)) {
       // order: the board's own footprints give the lines, the order gives the quantities (trays hold everything ordered)
@@ -1227,13 +1228,14 @@ $('bomFile').addEventListener('change', async (e) => {
       Object.assign(state.tray.tp, { boards: 1, spares: 0 });
       trayFormFromState();
       const subs = r.report.filter((x) => /substitution/.test(x)).length;
-      setStatus(`DigiKey order: ${r.report.length} line(s) matched${subs ? ', ' + subs + ' substitution(s)' : ''}${r.unmatched.length ? ', ' + r.unmatched.length + ' NOT matched' : ''}. Boards per run set to 1, spares 0.`, r.unmatched.length ? 'bad' : 'ok');
+      said = [`DigiKey order: ${r.report.length} line(s) matched${subs ? ', ' + subs + ' substitution(s)' : ''}${r.unmatched.length ? ', ' + r.unmatched.length + ' NOT matched' : ''}. Boards per run set to 1, spares 0.`, r.unmatched.length ? 'bad' : 'ok'];
     } else {
       const r = TR.parseBom(text);
       state.tray.bom = { name, lines: r.lines, skipped: r.skipped };
     }
     if (state.pcb) TR.tapeFromBodies(state.tray.bom.lines, OP.bodiesOf(state.pcb));
     repackTrays(true); lineTable(); update();
+    if (said) setStatus(...said);
   } catch (err) { setStatus('BOM import failed: ' + err.message, 'bad'); }
 });
 function trayObstacles() {
