@@ -1,0 +1,7 @@
+<openpnp-job>
+   <board-locations>
+      <board-location side="Top" board-file="sample.board.xml">
+         <location units="Millimeters" x="332.424" y="117.031" z="-8.400" rotation="0.500"/>
+      </board-location>
+   </board-locations>
+</openpnp-job>

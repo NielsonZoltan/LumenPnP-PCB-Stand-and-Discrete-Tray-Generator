@@ -1,0 +1,26 @@
+<feeders>
+         <feeder class="org.openpnp.machine.reference.feeder.ReferenceTrayFeeder" version="1.1" id="PLAN-1" name="O1C1 #1 100nF" enabled="true" part-id="C_0402-100nF" feed-retry-count="3" pick-retry-count="0" tray-count-x="1" tray-count-y="18" feed-count="0">
+            <location units="Millimeters" x="414.246" y="137.746" z="-9.300" rotation="0.500"/>
+            <offsets units="Millimeters" x="0.017" y="-2.000" z="0.0" rotation="0.0"/>
+         </feeder>
+         <feeder class="org.openpnp.machine.reference.feeder.ReferenceTrayFeeder" version="1.1" id="PLAN-2" name="O1C1 #2 4.7k" enabled="true" part-id="R_0402-4.7k" feed-retry-count="3" pick-retry-count="0" tray-count-x="1" tray-count-y="10" feed-count="0">
+            <location units="Millimeters" x="414.635" y="93.247" z="-9.300" rotation="0.500"/>
+            <offsets units="Millimeters" x="0.017" y="-2.000" z="0.0" rotation="0.0"/>
+         </feeder>
+         <feeder class="org.openpnp.machine.reference.feeder.ReferenceTrayFeeder" version="1.1" id="PLAN-3" name="O1C1 #3 10uF" enabled="true" part-id="C_0805-10uF" feed-retry-count="3" pick-retry-count="0" tray-count-x="1" tray-count-y="4" feed-count="0">
+            <location units="Millimeters" x="414.909" y="61.749" z="-9.300" rotation="0.500"/>
+            <offsets units="Millimeters" x="0.035" y="-4.000" z="0.0" rotation="0.0"/>
+         </feeder>
+         <feeder class="org.openpnp.machine.reference.feeder.ReferenceTrayFeeder" version="1.1" id="PLAN-5" name="O1C2 #5 LDO" enabled="true" part-id="SOT-23-5-LDO" feed-retry-count="3" pick-retry-count="0" tray-count-x="1" tray-count-y="4" feed-count="0">
+            <location units="Millimeters" x="429.272" y="134.877" z="-9.300" rotation="0.500"/>
+            <offsets units="Millimeters" x="0.035" y="-4.000" z="0.0" rotation="0.0"/>
+         </feeder>
+         <feeder class="org.openpnp.machine.reference.feeder.ReferenceTrayFeeder" version="1.1" id="PLAN-4" name="O2C1 #4 SMAJ15A" enabled="true" part-id="D_SMA-SMAJ15A" feed-retry-count="3" pick-retry-count="0" tray-count-x="1" tray-count-y="4" feed-count="0">
+            <location units="Millimeters" x="264.278" y="133.437" z="-9.300" rotation="0.500"/>
+            <offsets units="Millimeters" x="0.035" y="-4.000" z="0.0" rotation="0.0"/>
+         </feeder>
+         <feeder class="org.openpnp.machine.reference.feeder.ReferenceTrayFeeder" version="1.1" id="PLAN-6" name="O2C1 #6 OPAMP" enabled="true" part-id="SOIC-8_3.9x4.9mm_P1.27mm-OPAMP" feed-retry-count="3" pick-retry-count="0" tray-count-x="1" tray-count-y="4" feed-count="0">
+            <location units="Millimeters" x="264.562" y="100.938" z="-9.300" rotation="0.500"/>
+            <offsets units="Millimeters" x="0.070" y="-8.000" z="0.0" rotation="0.0"/>
+         </feeder>
+</feeders>

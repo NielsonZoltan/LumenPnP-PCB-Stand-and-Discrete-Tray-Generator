@@ -1,0 +1,63 @@
+<openpnp-board name="sample.board.xml">
+   <outline units="Millimeters"/>
+   <fiducials/>
+   <placements>
+      <placement version="1.1" id="FID1" side="Top" part-id="FIDUCIAL-1mm" type="Fiducial">
+         <location units="Millimeters" x="10.000" y="47.000" z="0.0" rotation="0.000"/>
+      </placement>
+      <placement version="1.1" id="FID2" side="Top" part-id="FIDUCIAL-1mm" type="Fiducial">
+         <location units="Millimeters" x="50.000" y="47.000" z="0.0" rotation="0.000"/>
+      </placement>
+      <placement version="1.1" id="FID3" side="Top" part-id="FIDUCIAL-1mm" type="Fiducial">
+         <location units="Millimeters" x="10.000" y="3.000" z="0.0" rotation="0.000"/>
+      </placement>
+      <placement version="1.1" id="C1" side="Top" part-id="C_0402-100nF" type="Place">
+         <location units="Millimeters" x="12.000" y="36.000" z="0.0" rotation="0.000"/>
+      </placement>
+      <placement version="1.1" id="C2" side="Top" part-id="C_0402-100nF" type="Place">
+         <location units="Millimeters" x="17.000" y="36.000" z="0.0" rotation="90.000"/>
+      </placement>
+      <placement version="1.1" id="C3" side="Top" part-id="C_0402-100nF" type="Place">
+         <location units="Millimeters" x="22.000" y="36.000" z="0.0" rotation="0.000"/>
+      </placement>
+      <placement version="1.1" id="C4" side="Top" part-id="C_0402-100nF" type="Place">
+         <location units="Millimeters" x="27.000" y="36.000" z="0.0" rotation="90.000"/>
+      </placement>
+      <placement version="1.1" id="C5" side="Top" part-id="C_0402-100nF" type="Place">
+         <location units="Millimeters" x="32.000" y="36.000" z="0.0" rotation="0.000"/>
+      </placement>
+      <placement version="1.1" id="C6" side="Top" part-id="C_0402-100nF" type="Place">
+         <location units="Millimeters" x="37.000" y="36.000" z="0.0" rotation="90.000"/>
+      </placement>
+      <placement version="1.1" id="C7" side="Top" part-id="C_0402-100nF" type="Place">
+         <location units="Millimeters" x="42.000" y="36.000" z="0.0" rotation="0.000"/>
+      </placement>
+      <placement version="1.1" id="C8" side="Top" part-id="C_0402-100nF" type="Place">
+         <location units="Millimeters" x="47.000" y="36.000" z="0.0" rotation="90.000"/>
+      </placement>
+      <placement version="1.1" id="R1" side="Top" part-id="R_0402-4.7k" type="Place">
+         <location units="Millimeters" x="12.000" y="30.000" z="0.0" rotation="0.000"/>
+      </placement>
+      <placement version="1.1" id="R2" side="Top" part-id="R_0402-4.7k" type="Place">
+         <location units="Millimeters" x="17.000" y="30.000" z="0.0" rotation="0.000"/>
+      </placement>
+      <placement version="1.1" id="R3" side="Top" part-id="R_0402-4.7k" type="Place">
+         <location units="Millimeters" x="22.000" y="30.000" z="0.0" rotation="0.000"/>
+      </placement>
+      <placement version="1.1" id="R4" side="Top" part-id="R_0402-4.7k" type="Place">
+         <location units="Millimeters" x="27.000" y="30.000" z="0.0" rotation="0.000"/>
+      </placement>
+      <placement version="1.1" id="C9" side="Top" part-id="C_0805-10uF" type="Place">
+         <location units="Millimeters" x="12.000" y="22.000" z="0.0" rotation="180.000"/>
+      </placement>
+      <placement version="1.1" id="D1" side="Top" part-id="D_SMA-SMAJ15A" type="Place">
+         <location units="Millimeters" x="22.000" y="22.000" z="0.0" rotation="0.000"/>
+      </placement>
+      <placement version="1.1" id="U1" side="Top" part-id="SOT-23-5-LDO" type="Place">
+         <location units="Millimeters" x="32.000" y="22.000" z="0.0" rotation="45.000"/>
+      </placement>
+      <placement version="1.1" id="U2" side="Top" part-id="SOIC-8_3.9x4.9mm_P1.27mm-OPAMP" type="Place">
+         <location units="Millimeters" x="42.000" y="22.000" z="0.0" rotation="90.000"/>
+      </placement>
+   </placements>
+</openpnp-board>

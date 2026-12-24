@@ -1,0 +1,8 @@
+"Reference","Value","Footprint","Qty","DNP"
+"C1,C2,C3,C4,C5,C6,C7,C8","100nF","Capacitor_SMD:C_0402_1005Metric","8",""
+"R1,R2,R3,R4","4.7k","Resistor_SMD:R_0402_1005Metric","4",""
+"R5","0R","Resistor_SMD:R_0402_1005Metric","1","DNP"
+"C9","10uF","Capacitor_SMD:C_0805_2012Metric","1",""
+"D1","SMAJ15A","Diode_SMD:D_SMA","1",""
+"U1","LDO","Package_TO_SOT_SMD:SOT-23-5","1",""
+"U2","OPAMP","Package_SO:SOIC-8_3.9x4.9mm_P1.27mm","1",""
