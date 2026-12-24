@@ -1,0 +1,844 @@
+{
+ "app": "pnp_stand",
+ "format": 1,
+ "saved": "2026-12-24T19:54:29.541Z",
+ "profile": "v3.1",
+ "cfg": {
+  "label": "LumenPnP v3 / v3.1 (bottom camera in the plate)",
+  "plate": {
+   "length": 600,
+   "width": 120,
+   "pitch": 15,
+   "edge": 15,
+   "holeD": 3.4,
+   "gap": 0,
+   "screwInset": 10,
+   "screwKeepD": 11
+  },
+  "row1": "left",
+  "plates": [
+   {
+    "name": "Lower (front)",
+    "lower": true,
+    "prefix": "",
+    "aAt": "front"
+   },
+   {
+    "name": "Upper (rear)",
+    "lower": false,
+    "prefix": "",
+    "aAt": "rear"
+   }
+  ],
+  "keepouts": "# Bottom camera hole + ring light (plate centre = row 20, letter D).\n# Move this to the plate the camera is in on your machine (d20 = lower, D20 = upper).\ncamera d20 52\n# Datum board / nozzle tips etc.: add a rect between two holes, e.g.\n# rect d16 g19\n"
+ },
+ "keepouts": "# Bottom camera hole + ring light (plate centre = row 20, letter D).\n# Move this to the plate the camera is in on your machine (d20 = lower, D20 = upper).\ncamera d20 52\n# Datum board / nozzle tips etc.: add a rect between two holes, e.g.\n# rect d16 g19\n",
+ "clickBlocked": [],
+ "sp": {
+  "height": 12,
+  "wall": 2,
+  "boltD": 3.6,
+  "pocket": "hex",
+  "nutAF": 5.34,
+  "headD": 5.5,
+  "nutH": 4,
+  "pocketClr": 0.3,
+  "pocketFloor": 1.93,
+  "bolts": 2,
+  "iface": "pin",
+  "pinClr": 0.25,
+  "pcbThick": 1.6,
+  "pinAbove": 0.3,
+  "ifaceHoleD": 0,
+  "ifaceHoleDepth": 6,
+  "padMin": 3.5,
+  "maxArm": 26,
+  "maxPair": 31,
+  "underPenalty": 4,
+  "standGap": 1,
+  "stepH": 2,
+  "bossD": 0,
+  "label": true,
+  "labelH": 4.5,
+  "labelDepth": 0.6,
+  "cornerPad": 6,
+  "cornerGap": 0.2,
+  "cornerWall": 1.6,
+  "lipBelow": 0.4,
+  "underClear": 0
+ },
+ "pcb": {
+  "name": "sample",
+  "W": 60,
+  "H": 50,
+  "outline": [
+   [
+    {
+     "u": 0,
+     "v": 50
+    },
+    {
+     "u": 60,
+     "v": 50
+    },
+    {
+     "u": 60,
+     "v": 0
+    },
+    {
+     "u": 0,
+     "v": 0
+    },
+    {
+     "u": 0,
+     "v": 50
+    }
+   ]
+  ],
+  "holes": [
+   {
+    "ref": "H1",
+    "u": 4,
+    "v": 4,
+    "d": 3.2,
+    "use": true,
+    "note": "MountingHole:MountingHole_3.2mm_M3"
+   },
+   {
+    "ref": "H2",
+    "u": 56,
+    "v": 4,
+    "d": 3.2,
+    "use": true,
+    "note": "MountingHole:MountingHole_3.2mm_M3"
+   },
+   {
+    "ref": "H3",
+    "u": 56,
+    "v": 46,
+    "d": 3.2,
+    "use": true,
+    "note": "MountingHole:MountingHole_3.2mm_M3"
+   },
+   {
+    "ref": "H4",
+    "u": 4,
+    "v": 46,
+    "d": 3.2,
+    "use": true,
+    "note": "MountingHole:MountingHole_3.2mm_M3"
+   }
+  ],
+  "parts": [
+   {
+    "ref": "H1",
+    "value": "MountingHole",
+    "mpn": "",
+    "mfr": "",
+    "footprint": "MountingHole:MountingHole_3.2mm_M3",
+    "body": null,
+    "rot": 0,
+    "side": "Top",
+    "smd": false,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": true,
+    "dnp": false,
+    "u": 4,
+    "v": 4
+   },
+   {
+    "ref": "H2",
+    "value": "MountingHole",
+    "mpn": "",
+    "mfr": "",
+    "footprint": "MountingHole:MountingHole_3.2mm_M3",
+    "body": null,
+    "rot": 0,
+    "side": "Top",
+    "smd": false,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": true,
+    "dnp": false,
+    "u": 56,
+    "v": 4
+   },
+   {
+    "ref": "H3",
+    "value": "MountingHole",
+    "mpn": "",
+    "mfr": "",
+    "footprint": "MountingHole:MountingHole_3.2mm_M3",
+    "body": null,
+    "rot": 0,
+    "side": "Top",
+    "smd": false,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": true,
+    "dnp": false,
+    "u": 56,
+    "v": 46
+   },
+   {
+    "ref": "H4",
+    "value": "MountingHole",
+    "mpn": "",
+    "mfr": "",
+    "footprint": "MountingHole:MountingHole_3.2mm_M3",
+    "body": null,
+    "rot": 0,
+    "side": "Top",
+    "smd": false,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": true,
+    "dnp": false,
+    "u": 4,
+    "v": 46
+   },
+   {
+    "ref": "FID1",
+    "value": "Fiducial",
+    "mpn": "",
+    "mfr": "",
+    "footprint": "Fiducial:Fiducial_1mm_Mask2mm",
+    "body": null,
+    "rot": 0,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 10,
+    "v": 47
+   },
+   {
+    "ref": "FID2",
+    "value": "Fiducial",
+    "mpn": "",
+    "mfr": "",
+    "footprint": "Fiducial:Fiducial_1mm_Mask2mm",
+    "body": null,
+    "rot": 0,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 50,
+    "v": 47
+   },
+   {
+    "ref": "FID3",
+    "value": "Fiducial",
+    "mpn": "",
+    "mfr": "",
+    "footprint": "Fiducial:Fiducial_1mm_Mask2mm",
+    "body": null,
+    "rot": 0,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 10,
+    "v": 3
+   },
+   {
+    "ref": "C1",
+    "value": "100nF",
+    "mpn": "EXAMPLE-C0402-100N",
+    "mfr": "",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "body": {
+     "w": 1,
+     "h": 0.5,
+     "from": "fab"
+    },
+    "rot": 0,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 12,
+    "v": 36
+   },
+   {
+    "ref": "C2",
+    "value": "100nF",
+    "mpn": "EXAMPLE-C0402-100N",
+    "mfr": "",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "body": {
+     "w": 1,
+     "h": 0.5,
+     "from": "fab"
+    },
+    "rot": 90,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 17,
+    "v": 36
+   },
+   {
+    "ref": "C3",
+    "value": "100nF",
+    "mpn": "EXAMPLE-C0402-100N",
+    "mfr": "",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "body": {
+     "w": 1,
+     "h": 0.5,
+     "from": "fab"
+    },
+    "rot": 0,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 22,
+    "v": 36
+   },
+   {
+    "ref": "C4",
+    "value": "100nF",
+    "mpn": "EXAMPLE-C0402-100N",
+    "mfr": "",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "body": {
+     "w": 1,
+     "h": 0.5,
+     "from": "fab"
+    },
+    "rot": 90,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 27,
+    "v": 36
+   },
+   {
+    "ref": "C5",
+    "value": "100nF",
+    "mpn": "EXAMPLE-C0402-100N",
+    "mfr": "",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "body": {
+     "w": 1,
+     "h": 0.5,
+     "from": "fab"
+    },
+    "rot": 0,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 32,
+    "v": 36
+   },
+   {
+    "ref": "C6",
+    "value": "100nF",
+    "mpn": "EXAMPLE-C0402-100N",
+    "mfr": "",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "body": {
+     "w": 1,
+     "h": 0.5,
+     "from": "fab"
+    },
+    "rot": 90,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 37,
+    "v": 36
+   },
+   {
+    "ref": "C7",
+    "value": "100nF",
+    "mpn": "EXAMPLE-C0402-100N",
+    "mfr": "",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "body": {
+     "w": 1,
+     "h": 0.5,
+     "from": "fab"
+    },
+    "rot": 0,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 42,
+    "v": 36
+   },
+   {
+    "ref": "C8",
+    "value": "100nF",
+    "mpn": "EXAMPLE-C0402-100N",
+    "mfr": "",
+    "footprint": "Capacitor_SMD:C_0402_1005Metric",
+    "body": {
+     "w": 1,
+     "h": 0.5,
+     "from": "fab"
+    },
+    "rot": 90,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 47,
+    "v": 36
+   },
+   {
+    "ref": "R1",
+    "value": "4.7k",
+    "mpn": "EXAMPLE-R0402-4K7",
+    "mfr": "",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "body": {
+     "w": 1,
+     "h": 0.5,
+     "from": "fab"
+    },
+    "rot": 0,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 12,
+    "v": 30
+   },
+   {
+    "ref": "R2",
+    "value": "4.7k",
+    "mpn": "EXAMPLE-R0402-4K7",
+    "mfr": "",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "body": {
+     "w": 1,
+     "h": 0.5,
+     "from": "fab"
+    },
+    "rot": 0,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 17,
+    "v": 30
+   },
+   {
+    "ref": "R3",
+    "value": "4.7k",
+    "mpn": "EXAMPLE-R0402-4K7",
+    "mfr": "",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "body": {
+     "w": 1,
+     "h": 0.5,
+     "from": "fab"
+    },
+    "rot": 0,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 22,
+    "v": 30
+   },
+   {
+    "ref": "R4",
+    "value": "4.7k",
+    "mpn": "EXAMPLE-R0402-4K7",
+    "mfr": "",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "body": {
+     "w": 1,
+     "h": 0.5,
+     "from": "fab"
+    },
+    "rot": 0,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 27,
+    "v": 30
+   },
+   {
+    "ref": "C9",
+    "value": "10uF",
+    "mpn": "",
+    "mfr": "",
+    "footprint": "Capacitor_SMD:C_0805_2012Metric",
+    "body": {
+     "w": 2,
+     "h": 1.25,
+     "from": "fab"
+    },
+    "rot": 180,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 12,
+    "v": 22
+   },
+   {
+    "ref": "D1",
+    "value": "SMAJ15A",
+    "mpn": "",
+    "mfr": "",
+    "footprint": "Diode_SMD:D_SMA",
+    "body": {
+     "w": 4.3,
+     "h": 2.6,
+     "from": "fab"
+    },
+    "rot": 0,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 22,
+    "v": 22
+   },
+   {
+    "ref": "U1",
+    "value": "LDO",
+    "mpn": "",
+    "mfr": "",
+    "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+    "body": {
+     "w": 1.6,
+     "h": 2.9,
+     "from": "fab"
+    },
+    "rot": 45,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 32,
+    "v": 22
+   },
+   {
+    "ref": "U2",
+    "value": "OPAMP",
+    "mpn": "",
+    "mfr": "",
+    "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+    "body": {
+     "w": 3.9,
+     "h": 4.9,
+     "from": "fab"
+    },
+    "rot": 90,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 42,
+    "v": 22
+   },
+   {
+    "ref": "R5",
+    "value": "0R",
+    "mpn": "",
+    "mfr": "",
+    "footprint": "Resistor_SMD:R_0402_1005Metric",
+    "body": {
+     "w": 1,
+     "h": 0.5,
+     "from": "fab"
+    },
+    "rot": 0,
+    "side": "Top",
+    "smd": true,
+    "tht": false,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": true,
+    "u": 36,
+    "v": 30
+   },
+   {
+    "ref": "J1",
+    "value": "HDR",
+    "mpn": "",
+    "mfr": "",
+    "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+    "body": null,
+    "rot": 0,
+    "side": "Top",
+    "smd": false,
+    "tht": true,
+    "boardOnly": false,
+    "excludePos": false,
+    "dnp": false,
+    "u": 40,
+    "v": 12
+   }
+  ],
+  "mode": "holes",
+  "corners": [
+   true,
+   true,
+   true,
+   true
+  ],
+  "report": "4 hole(s) ≥ Ø1 kept. Skipped: 2 × plated pad, not a mounting-hole footprint, Ø1.00. 1 vias ignored.",
+  "thickness": 1.6,
+  "origins": {
+   "bboxLL": {
+    "u": 0,
+    "v": 0
+   },
+   "page": {
+    "u": -100,
+    "v": 150
+   },
+   "aux": {
+    "u": 0,
+    "v": 0
+   }
+  }
+ },
+ "place": {
+  "cx": 113,
+  "cy": 120,
+  "rot": 0,
+  "flip": false
+ },
+ "rotAllowed": [
+  0,
+  90,
+  180,
+  270
+ ],
+ "prefer": "here",
+ "snap": 0.5,
+ "openpnp": {
+  "origin": "bboxLL",
+  "hole": "b2",
+  "x": "100",
+  "y": "50",
+  "flipX": false,
+  "flipY": false,
+  "hole2": "",
+  "x2": "",
+  "y2": ""
+ },
+ "tray": {
+  "tp": {
+   "boards": 1,
+   "spares": 2,
+   "leader": 1,
+   "endClr": 1.5,
+   "minSection": 16,
+   "chClr": 0.3,
+   "rib": 1.6,
+   "sideWall": 2,
+   "base": 1.2,
+   "recessPaper": 1,
+   "recessEmb": 0.6,
+   "groove": 2.6,
+   "labelBlock": 4,
+   "labelH": 3,
+   "labelDepth": 0.5,
+   "maxTrayW": 90,
+   "laneLen": 0,
+   "series": true,
+   "gap": 2,
+   "holder": "opulo",
+   "opTypes": "8:3:40:15 12:3:56.2:15 16:2:48:20 24:1:36 32:1:44",
+   "opHave": "",
+   "opGap": 5,
+   "opRefill": true,
+   "opLen": 120,
+   "opUsable": 116,
+   "opOrient": 90,
+   "opZ": 10.7
+  },
+  "bom": {
+   "name": "sample_bom",
+   "lines": [
+    {
+     "id": 1,
+     "refs": [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "C6",
+      "C7",
+      "C8"
+     ],
+     "value": "100nF",
+     "footprint": "C_0402_1005Metric",
+     "qty": 8,
+     "mpn": "",
+     "mfr": "",
+     "use": true,
+     "tapeW": 8,
+     "pitch": 2,
+     "carrier": "paper",
+     "tapeNote": ""
+    },
+    {
+     "id": 2,
+     "refs": [
+      "R1",
+      "R2",
+      "R3",
+      "R4"
+     ],
+     "value": "4.7k",
+     "footprint": "R_0402_1005Metric",
+     "qty": 4,
+     "mpn": "",
+     "mfr": "",
+     "use": true,
+     "tapeW": 8,
+     "pitch": 2,
+     "carrier": "paper",
+     "tapeNote": ""
+    },
+    {
+     "id": 3,
+     "refs": [
+      "C9"
+     ],
+     "value": "10uF",
+     "footprint": "C_0805_2012Metric",
+     "qty": 1,
+     "mpn": "",
+     "mfr": "",
+     "use": true,
+     "tapeW": 8,
+     "pitch": 4,
+     "carrier": "embossed",
+     "tapeNote": "paper if the cap is ≤ 0.85 mm thick"
+    },
+    {
+     "id": 4,
+     "refs": [
+      "D1"
+     ],
+     "value": "SMAJ15A",
+     "footprint": "D_SMA",
+     "qty": 1,
+     "mpn": "",
+     "mfr": "",
+     "use": true,
+     "tapeW": 12,
+     "pitch": 4,
+     "carrier": "embossed",
+     "tapeNote": ""
+    },
+    {
+     "id": 5,
+     "refs": [
+      "U1"
+     ],
+     "value": "LDO",
+     "footprint": "SOT-23-5",
+     "qty": 1,
+     "mpn": "",
+     "mfr": "",
+     "use": true,
+     "tapeW": 8,
+     "pitch": 4,
+     "carrier": "embossed",
+     "tapeNote": ""
+    },
+    {
+     "id": 6,
+     "refs": [
+      "U2"
+     ],
+     "value": "OPAMP",
+     "footprint": "SOIC-8_3.9x4.9mm_P1.27mm",
+     "qty": 1,
+     "mpn": "",
+     "mfr": "",
+     "use": true,
+     "tapeW": 12,
+     "pitch": 8,
+     "carrier": "embossed",
+     "tapeNote": ""
+    }
+   ],
+   "skipped": [
+    "R5 (DNP)"
+   ]
+  },
+  "pos": {},
+  "opos": {
+   "1": {
+    "j": 15,
+    "y0": 0
+   },
+   "2": {
+    "j": 23,
+    "y0": 0
+   }
+  },
+  "layout": null
+ },
+ "op": {
+  "notInTray": "ignore",
+  "plateZ": 0,
+  "frame": "hole",
+  "fidMode": "machine",
+  "fids": {},
+  "boardZ": "",
+  "fidPart": "",
+  "sizes": {}
+ }
+}

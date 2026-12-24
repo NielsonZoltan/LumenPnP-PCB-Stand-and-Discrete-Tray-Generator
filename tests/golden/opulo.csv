@@ -1,0 +1,7 @@
+feeder,tape W,channel,line,value,footprint,refs,mpn,section k of n,parts,cut length mm,starts at mm,pitch,carrier,bolts,first part X,first part Y,note
+O1,8,1,1,100nF,C_0402_1005Metric,C1 C2 C3 C4 C5 C6 C7 C8,,1/1,18,40,0,2,paper,a23 + g25,345.0,115.0,
+O1,8,1,2,4.7k,R_0402_1005Metric,R1 R2 R3 R4,,1/1,10,24,45,2,paper,a23 + g25,345.0,70.5,
+O1,8,1,3,10uF,C_0805_2012Metric,C9,,1/1,4,22,73,4,embossed,a23 + g25,345.0,39.0,paper if the cap is ≤ 0.85 mm thick
+O1,8,2,5,LDO,SOT-23-5,U1,,1/1,4,22,0,4,embossed,a23 + g25,360.0,112.0,
+O2,12,1,4,SMAJ15A,D_SMA,D1,,1/1,4,22,0,4,embossed,a13 + g15,195.0,112.0,
+O2,12,1,6,OPAMP,SOIC-8_3.9x4.9mm_P1.27mm,U2,,1/1,4,42,27,8,embossed,a13 + g15,195.0,79.5,

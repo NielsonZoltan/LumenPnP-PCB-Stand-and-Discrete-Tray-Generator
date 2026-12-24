@@ -1,0 +1,220 @@
+{
+ "holes": {
+  "place": {
+   "cx": 293,
+   "cy": 120,
+   "rot": 0,
+   "flip": false
+  },
+  "cost": 94.753,
+  "notes": [],
+  "stands": [
+   {
+    "num": 1,
+    "ref": "H1",
+    "bolts": [
+     "f18",
+     "g17"
+    ],
+    "under": 0,
+    "size": [
+     25.513,
+     25.513,
+     11.9
+    ],
+    "volume": 2394.1
+   },
+   {
+    "num": 2,
+    "ref": "H2",
+    "bolts": [
+     "g21",
+     "f22"
+    ],
+    "under": 1,
+    "size": [
+     25.513,
+     25.513,
+     11.9
+    ],
+    "volume": 2155.8
+   },
+   {
+    "num": 3,
+    "ref": "H3",
+    "bolts": [
+     "G21",
+     "F22"
+    ],
+    "under": 1,
+    "size": [
+     25.513,
+     25.513,
+     11.9
+    ],
+    "volume": 2155.8
+   },
+   {
+    "num": 4,
+    "ref": "H4",
+    "bolts": [
+     "F18",
+     "G17"
+    ],
+    "under": 0,
+    "size": [
+     25.513,
+     25.513,
+     11.9
+    ],
+    "volume": 2392.4
+   }
+  ]
+ },
+ "corners": {
+  "place": {
+   "cx": 300,
+   "cy": 119.5,
+   "rot": 0,
+   "flip": false
+  },
+  "cost": 101.476,
+  "notes": [],
+  "stands": [
+   {
+    "num": 1,
+    "ref": "C1",
+    "bolts": [
+     "f18",
+     "g19"
+    ],
+    "under": 1,
+    "size": [
+     25.513,
+     25.513,
+     11.2
+    ],
+    "volume": 2389
+   },
+   {
+    "num": 2,
+    "ref": "C2",
+    "bolts": [
+     "f22",
+     "g21"
+    ],
+    "under": 1,
+    "size": [
+     25.513,
+     25.513,
+     11.2
+    ],
+    "volume": 2386.5
+   },
+   {
+    "num": 3,
+    "ref": "C3",
+    "bolts": [
+     "F22",
+     "G21"
+    ],
+    "under": 1,
+    "size": [
+     25.513,
+     25.513,
+     11.2
+    ],
+    "volume": 2451.7
+   },
+   {
+    "num": 4,
+    "ref": "C4",
+    "bolts": [
+     "F18",
+     "G19"
+    ],
+    "under": 1,
+    "size": [
+     25.513,
+     25.513,
+     11.2
+    ],
+    "volume": 2452.5
+   }
+  ]
+ },
+ "bottom side up": {
+  "place": {
+   "cx": 293,
+   "cy": 120,
+   "rot": 0,
+   "flip": true
+  },
+  "cost": 94.753,
+  "notes": [
+   "step-up raised to 3.5 mm to clear 3 mm parts under the board"
+  ],
+  "stands": [
+   {
+    "num": 1,
+    "ref": "H1",
+    "bolts": [
+     "g21",
+     "f22"
+    ],
+    "under": 1,
+    "size": [
+     25.513,
+     25.513,
+     11.9
+    ],
+    "volume": 1812.5
+   },
+   {
+    "num": 2,
+    "ref": "H2",
+    "bolts": [
+     "f18",
+     "g17"
+    ],
+    "under": 0,
+    "size": [
+     25.513,
+     25.513,
+     11.9
+    ],
+    "volume": 2002
+   },
+   {
+    "num": 3,
+    "ref": "H3",
+    "bolts": [
+     "F18",
+     "G17"
+    ],
+    "under": 0,
+    "size": [
+     25.513,
+     25.513,
+     11.9
+    ],
+    "volume": 2002
+   },
+   {
+    "num": 4,
+    "ref": "H4",
+    "bolts": [
+     "G21",
+     "F22"
+    ],
+    "under": 1,
+    "size": [
+     25.513,
+     25.513,
+     11.9
+    ],
+    "volume": 1811
+   }
+  ]
+ }
+}

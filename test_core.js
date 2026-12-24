@@ -195,7 +195,7 @@ const O = require('./pnp_openpnp_core.js');
   if (!board.parts || !board.parts.length) console.log('skip OpenPnP checks: no .kicad_pcb with placements given');
   else {
     const fromBoard = T.linesFromParts(board.parts);
-    const smd = board.parts.filter((p) => p.smd && !p.excludePos && !p.boardOnly && !p.dnp && !/^#/.test(p.ref));
+    const smd = board.parts.filter((p) => p.smd && !p.excludePos && !p.boardOnly && !p.dnp && !/^#/.test(p.ref) && !/fiducial/i.test(p.footprint)); // fiducials are counted on their own below
     assert(fromBoard.lines.reduce((a, l) => a + l.qty, 0) === smd.length, `board ${board.name}: lines from footprints cover all ${smd.length} SMD placements`);
     // a small DigiKey order: first line by MPN (if the board has MPNs), plus a made-up unmatched part
     const withMpn = fromBoard.lines.find((l) => l.mpn);

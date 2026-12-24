@@ -23,9 +23,38 @@ jobs:
         with:
           node-version: 22
       - run: node test_core.js
+      - name: Same checks with a board, a BOM and the OpenPnP project
+        run: node test_core.js tests/fixtures/sample.kicad_pcb "$RUNNER_TEMP/out" tests/fixtures/sample-no-holes.kicad_pcb tests/fixtures/sample_bom.csv
+      - name: Output for the sample board is unchanged
+        run: node tests/golden.js
+      - name: Merge script on a throwaway OpenPnP config
+        run: python3 -m unittest discover tests
+
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: page-test-report
+          path: tests/playwright-report
+          retention-days: 14
 
   mark-live:
-    needs: test
+    needs: [test, page]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
